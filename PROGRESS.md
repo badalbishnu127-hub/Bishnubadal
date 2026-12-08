@@ -3,6 +3,11 @@
 - [x] Firebase config, Firestore schema, indexes, security rules, storage rules
 - [x] Cloud Functions: booking, dispatch (priority rounds, timeouts, sweeper), driver trip flow, cash payments, ratings, admin ops, account recovery
 - [x] Functions unit tests (22) + emulator integration tests (booking flow + rules, 14)
-- [ ] Flutter app (patient + driver)
-- [ ] Admin dashboard (web)
-- [ ] Docs
+- [x] Flutter app: auth (phone OTP, Google + mandatory phone link, recovery), patient (booking, critical emergency flow, live tracking, history, emergency contacts, rating), driver (registration + documents, online/offline, offers, trip steps, navigation, cash, history, earnings), notifications, settings, en/ne
+- [x] Android/iOS native config (permissions, Maps key placeholders, push, icons, splash, signing)
+- [x] Flutter tests (17 unit/widget), `flutter analyze` clean
+- [x] Admin dashboard + emulator e2e test
+- [x] Docs (setup/credentials, architecture, testing)
+- [ ] Android APK build — blocked in the cloud build environment (Android SDK download host not allowed); build locally per docs/SETUP.md §6
+- [ ] iOS build — requires macOS + Xcode
+- [ ] Real-device verification with production credentials (see docs/TESTING.md)
