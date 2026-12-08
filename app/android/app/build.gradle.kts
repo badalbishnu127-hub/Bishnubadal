@@ -28,7 +28,8 @@ val keystoreProps = Properties().apply {
 
 android {
     namespace = "com.ambulink.app"
-    compileSdk = flutter.compileSdkVersion
+    // Plugins (flutter_local_notifications, permission_handler, androidx.core 1.19) require API 37+.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

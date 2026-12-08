@@ -8,6 +8,6 @@
 - [x] Flutter tests (17 unit/widget), `flutter analyze` clean
 - [x] Admin dashboard + emulator e2e test
 - [x] Docs (setup/credentials, architecture, testing)
-- [ ] Android APK build — blocked in the cloud build environment (Android SDK download host not allowed); build locally per docs/SETUP.md §6
+- [x] Android APK builds (debug + release, R8) verified in the cloud container — unsigned-for-store (debug key) and without Firebase config until you add yours
 - [ ] iOS build — requires macOS + Xcode
 - [ ] Real-device verification with production credentials (see docs/TESTING.md)
