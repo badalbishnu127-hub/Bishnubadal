@@ -1,0 +1,36 @@
+rules_version = '2';
+
+// Uploaded files: profile photos and driver/ambulance verification documents.
+// Verification documents are readable only by their owner and administrators.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+    function phoneVerified() {
+      return signedIn() && request.auth.token.phone_number is string
+        && request.auth.token.phone_number.size() > 0;
+    }
+    function isImage() { return request.resource.contentType.matches('image/(jpeg|png|webp|heic)'); }
+    function isImageOrPdf() { return isImage() || request.resource.contentType == 'application/pdf'; }
+    function underMb(n) { return request.resource.size < n * 1024 * 1024; }
+
+    // Public-ish profile photos (shown to the matched patient/driver).
+    match /profile_photos/{uid}/{fileName} {
+      allow read: if signedIn();
+      allow write: if isSelf(uid) && phoneVerified() && isImage() && underMb(5);
+    }
+
+    // Driver verification documents (licence, vehicle photo, bluebook, insurance, permit).
+    match /driver_documents/{uid}/{docType}/{fileName} {
+      allow read: if isSelf(uid) || isAdmin();
+      allow write: if isSelf(uid) && phoneVerified()
+        && docType in ['license', 'vehicle', 'bluebook', 'insurance', 'permit']
+        && isImageOrPdf() && underMb(10);
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,14 @@
+.firebaserc
+*.local
+.env
+.env.*
+!.env.example
+service-account*.json
+**/node_modules/
+functions/lib/
+admin/dist/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+storage-debug.log
+.DS_Store

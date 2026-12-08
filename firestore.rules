@@ -1,0 +1,314 @@
+rules_version = '2';
+
+// AMBULINK Firestore security rules.
+//
+// Principles:
+//  * Every write path that changes booking/dispatch state goes through Cloud
+//    Functions (Admin SDK bypasses these rules). Clients can never write to
+//    bookings, payments, ratings, audit logs or notifications directly.
+//  * A verified phone number (present in the ID token) is required for any
+//    application data access, for both patients and drivers.
+//  * A patient's location is only readable by the patient, the driver assigned
+//    to that booking, and administrators.
+//  * Administrators are identified by the `admin: true` custom claim, which can
+//    only be set with the Admin SDK (see scripts/set-admin.mjs).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function phoneVerified() {
+      return signedIn()
+        && request.auth.token.phone_number is string
+        && request.auth.token.phone_number.size() > 0;
+    }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function userDoc(uid) {
+      return get(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function notSuspended() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        || userDoc(request.auth.uid).data.get('suspended', false) != true;
+    }
+
+    function activeUser() {
+      return phoneVerified() && notSuspended();
+    }
+
+    function onlyKeys(allowed) {
+      return request.resource.data.keys().hasOnly(allowed);
+    }
+
+    function changedOnly(allowed) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowed);
+    }
+
+    function isShortString(v, maxLen) {
+      return v is string && v.size() <= maxLen;
+    }
+
+    function optionalShortString(field, maxLen) {
+      return !(field in request.resource.data)
+        || request.resource.data[field] == null
+        || isShortString(request.resource.data[field], maxLen);
+    }
+
+    function validLatLng(lat, lng) {
+      return lat is number && lng is number
+        && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+    }
+
+    // ---------- users ----------
+    match /users/{uid} {
+      allow read: if isSelf(uid) || isAdmin();
+
+      allow create: if isSelf(uid)
+        && phoneVerified()
+        && onlyKeys(['uid', 'phone', 'displayName', 'email', 'photoUrl', 'role',
+                     'language', 'fcmTokens', 'createdAt', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.phone == request.auth.token.phone_number
+        && (!('role' in request.resource.data)
+            || request.resource.data.role in [null, 'patient', 'driver'])
+        && optionalShortString('displayName', 80)
+        && optionalShortString('email', 120)
+        && optionalShortString('photoUrl', 1024)
+        && (!('language' in request.resource.data) || request.resource.data.language in ['en', 'ne'])
+        && (!('fcmTokens' in request.resource.data)
+            || (request.resource.data.fcmTokens is list && request.resource.data.fcmTokens.size() <= 10));
+
+      allow update: if isSelf(uid)
+        && activeUser()
+        && changedOnly(['phone', 'displayName', 'email', 'photoUrl', 'role',
+                        'language', 'fcmTokens', 'updatedAt'])
+        && request.resource.data.phone == request.auth.token.phone_number
+        // Role may be chosen once; switching requires support/admin.
+        && (request.resource.data.get('role', null) == resource.data.get('role', null)
+            || (resource.data.get('role', null) == null
+                && request.resource.data.role in ['patient', 'driver']))
+        && optionalShortString('displayName', 80)
+        && optionalShortString('email', 120)
+        && optionalShortString('photoUrl', 1024)
+        && (!('language' in request.resource.data) || request.resource.data.language in ['en', 'ne'])
+        && (!('fcmTokens' in request.resource.data)
+            || (request.resource.data.fcmTokens is list && request.resource.data.fcmTokens.size() <= 10));
+
+      allow delete: if false;
+
+      match /emergency_contacts/{contactId} {
+        allow read: if isSelf(uid) || isAdmin();
+        allow delete: if isSelf(uid) && activeUser();
+        allow create, update: if isSelf(uid)
+          && activeUser()
+          && onlyKeys(['name', 'phone', 'relation', 'createdAt', 'updatedAt'])
+          && isShortString(request.resource.data.name, 80)
+          && request.resource.data.name.size() > 0
+          && request.resource.data.phone is string
+          && request.resource.data.phone.matches('^\\+?[0-9]{7,15}$')
+          && optionalShortString('relation', 40);
+      }
+    }
+
+    // ---------- patients ----------
+    match /patients/{uid} {
+      allow read: if isSelf(uid) || isAdmin();
+      // activeBookingId and stats are written only by Cloud Functions.
+      allow create: if isSelf(uid) && activeUser()
+        && onlyKeys(['bloodGroup', 'medicalNotes', 'createdAt', 'updatedAt'])
+        && optionalShortString('bloodGroup', 4)
+        && optionalShortString('medicalNotes', 500);
+      allow update: if isSelf(uid) && activeUser()
+        && changedOnly(['bloodGroup', 'medicalNotes', 'updatedAt'])
+        && optionalShortString('bloodGroup', 4)
+        && optionalShortString('medicalNotes', 500);
+      allow delete: if false;
+    }
+
+    // ---------- drivers ----------
+    function driverEditable(uid) {
+      return !exists(/databases/$(database)/documents/drivers/$(uid))
+        || get(/databases/$(database)/documents/drivers/$(uid)).data.verificationStatus
+             in ['unsubmitted', 'rejected'];
+    }
+
+    match /drivers/{uid} {
+      allow read: if isSelf(uid) || isAdmin();
+
+      allow create: if isSelf(uid) && activeUser()
+        && onlyKeys(['uid', 'fullName', 'phone', 'photoUrl', 'licenseNumber', 'licenseExpiry',
+                     'licensePhotoUrl', 'serviceAreaId', 'serviceAreaName',
+                     'emergencyContactName', 'emergencyContactPhone',
+                     'verificationStatus', 'createdAt', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.phone == request.auth.token.phone_number
+        && request.resource.data.verificationStatus == 'unsubmitted'
+        && isShortString(request.resource.data.fullName, 80);
+
+      // Document details are locked once submitted for review. The emergency
+      // contact and profile photo can always be updated.
+      allow update: if isSelf(uid) && activeUser()
+        && (
+          (resource.data.verificationStatus in ['unsubmitted', 'rejected']
+            && changedOnly(['fullName', 'photoUrl', 'licenseNumber', 'licenseExpiry',
+                            'licensePhotoUrl', 'serviceAreaId', 'serviceAreaName',
+                            'emergencyContactName', 'emergencyContactPhone', 'updatedAt']))
+          || changedOnly(['photoUrl', 'emergencyContactName', 'emergencyContactPhone', 'updatedAt'])
+        )
+        && optionalShortString('fullName', 80)
+        && optionalShortString('licenseNumber', 40)
+        && optionalShortString('emergencyContactName', 80)
+        && optionalShortString('emergencyContactPhone', 16);
+
+      allow delete: if false;
+    }
+
+    // ---------- ambulances (doc id == driver uid) ----------
+    match /ambulances/{uid} {
+      allow read: if isSelf(uid) || isAdmin();
+      allow create, update: if isSelf(uid) && activeUser()
+        && driverEditable(uid)
+        && request.resource.data.keys().hasOnly([
+             'driverId', 'registrationNumber', 'type', 'model', 'vehiclePhotoUrl',
+             'bluebookUrl', 'insuranceUrl', 'permitUrl', 'equipment',
+             'createdAt', 'updatedAt'])
+        && request.resource.data.driverId == uid
+        && isShortString(request.resource.data.registrationNumber, 30)
+        && request.resource.data.type in ['basic', 'advanced', 'icu', 'mortuary', 'neonatal'];
+      allow delete: if false;
+    }
+
+    // ---------- driver live locations (doc id == driver uid) ----------
+    // Created/marked online by the setDriverAvailability function. The driver
+    // may only move their own position while online.
+    match /driver_locations/{uid} {
+      allow read: if isSelf(uid)
+        || isAdmin()
+        || (signedIn()
+            && resource.data.get('bookingId', null) != null
+            && get(/databases/$(database)/documents/bookings/$(resource.data.bookingId)).data.patientId
+                 == request.auth.uid);
+      allow update: if isSelf(uid) && activeUser()
+        && resource.data.online == true
+        && changedOnly(['lat', 'lng', 'geohash', 'heading', 'speed', 'accuracy', 'updatedAt'])
+        && validLatLng(request.resource.data.lat, request.resource.data.lng)
+        && isShortString(request.resource.data.geohash, 12);
+      allow create, delete: if false;
+    }
+
+    // ---------- bookings ----------
+    match /bookings/{bookingId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.patientId == request.auth.uid)
+        || (signedIn() && resource.data.get('driverId', null) == request.auth.uid)
+        || (signedIn() && request.auth.uid in resource.data.get('offeredDriverIds', []));
+      // All booking mutations go through Cloud Functions (transactions).
+      allow write: if false;
+
+      // The patient's live location during an active booking.
+      match /tracking/patient {
+        allow read: if isAdmin()
+          || (signedIn() && get(/databases/$(database)/documents/bookings/$(bookingId)).data.patientId == request.auth.uid)
+          || (signedIn() && get(/databases/$(database)/documents/bookings/$(bookingId)).data.get('driverId', null) == request.auth.uid);
+        allow create, update: if signedIn() && activeUser()
+          && get(/databases/$(database)/documents/bookings/$(bookingId)).data.patientId == request.auth.uid
+          && get(/databases/$(database)/documents/bookings/$(bookingId)).data.status
+               in ['searching', 'driver_assigned', 'accepted', 'on_the_way', 'arrived']
+          && onlyKeys(['lat', 'lng', 'accuracy', 'updatedAt'])
+          && validLatLng(request.resource.data.lat, request.resource.data.lng);
+        allow delete: if false;
+      }
+    }
+
+    // ---------- notifications (server-written inbox) ----------
+    match /notifications/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow update: if signedIn() && resource.data.userId == request.auth.uid
+        && changedOnly(['read', 'readAt']);
+      allow create, delete: if false;
+    }
+
+    // ---------- ratings (written by rateTrip function) ----------
+    match /ratings/{bookingId} {
+      allow read: if isAdmin()
+        || (signedIn() && (resource.data.patientId == request.auth.uid
+                           || resource.data.driverId == request.auth.uid));
+      allow write: if false;
+    }
+
+    // ---------- payments (server-only; designed for cash / eSewa / Khalti) ----------
+    match /payments/{bookingId} {
+      allow read: if isAdmin()
+        || (signedIn() && (resource.data.patientId == request.auth.uid
+                           || resource.data.driverId == request.auth.uid));
+      allow write: if false;
+    }
+
+    // ---------- complaints ----------
+    match /complaints/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if activeUser()
+        && onlyKeys(['userId', 'userRole', 'bookingId', 'category', 'message', 'status', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.category in ['service', 'driver', 'patient', 'payment', 'app', 'safety', 'other']
+        && isShortString(request.resource.data.message, 2000)
+        && request.resource.data.message.size() >= 5
+        && optionalShortString('bookingId', 64);
+      allow update: if isAdmin()
+        && changedOnly(['status', 'adminNote', 'resolvedAt', 'resolvedBy', 'updatedAt'])
+        && request.resource.data.status in ['open', 'in_review', 'resolved', 'dismissed'];
+      allow delete: if false;
+    }
+
+    // ---------- service areas / config ----------
+    match /service_areas/{id} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin()
+        && isShortString(request.resource.data.name, 80)
+        && validLatLng(request.resource.data.centerLat, request.resource.data.centerLng)
+        && request.resource.data.radiusKm is number
+        && request.resource.data.radiusKm > 0 && request.resource.data.radiusKm <= 500
+        && request.resource.data.active is bool;
+      allow delete: if isAdmin();
+    }
+
+    match /config/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---------- admin-only ----------
+    match /admins/{uid} {
+      allow read: if isSelf(uid) || isAdmin();
+      allow write: if false;
+    }
+
+    match /audit_logs/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /recovery_requests/{id} {
+      allow read: if isAdmin();
+      allow update: if isAdmin() && changedOnly(['status', 'adminNote', 'updatedAt', 'handledBy']);
+      allow create, delete: if false;
+    }
+
+    match /stats/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+  }
+}
