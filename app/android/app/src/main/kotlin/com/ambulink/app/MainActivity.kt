@@ -1,4 +1,4 @@
-package com.ambulink.ambulink
+package com.ambulink.app
 
 import io.flutter.embedding.android.FlutterActivity
 

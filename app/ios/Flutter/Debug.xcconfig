@@ -1,1 +1,3 @@
 #include "Generated.xcconfig"
+// Local secrets (Maps key, Google client IDs). Copy Secrets.xcconfig.example.
+#include? "Secrets.xcconfig"

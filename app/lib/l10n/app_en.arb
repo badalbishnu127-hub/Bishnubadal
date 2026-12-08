@@ -1,0 +1,406 @@
+{
+  "@@locale": "en",
+  "appName": "AMBULINK",
+  "tagline": "Every Second Saves a Life.",
+  "continueLabel": "Continue",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "save": "Save",
+  "retry": "Try again",
+  "close": "Close",
+  "next": "Next",
+  "back": "Back",
+  "submit": "Submit",
+  "edit": "Edit",
+  "delete": "Delete",
+  "yes": "Yes",
+  "no": "No",
+  "loading": "Loading…",
+  "required": "Required",
+  "optional": "Optional",
+  "somethingWentWrong": "Something went wrong. Please try again.",
+  "noInternet": "No internet connection. Some features may not work.",
+  "configMissingTitle": "Setup required",
+  "configMissingBody": "AMBULINK could not connect to its backend. Firebase is not configured for this build. See docs/SETUP.md.",
+  "welcomeTitle": "Ambulance help, when every second counts",
+  "welcomeBody": "Request a verified ambulance near you, track it live and share your trip with family.",
+  "welcomePoint1": "Verified ambulance drivers",
+  "welcomePoint2": "Critical requests get top priority",
+  "welcomePoint3": "Live tracking and direct calling",
+  "getStarted": "Get started",
+  "emergencyDisclaimer": "AMBULINK connects you with independent ambulance providers. It does not guarantee availability or arrival times and is not a medical service. In a life-threatening emergency call 102 immediately.",
+  "call102": "Call 102 (Ambulance)",
+  "callNumber": "Call {number}",
+  "@callNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "loginTitle": "Sign in",
+  "loginSubtitle": "Use your mobile number. We will send a one-time code by SMS.",
+  "mobileNumber": "Mobile number",
+  "mobileHint": "98XXXXXXXX",
+  "invalidPhone": "Enter a valid mobile number",
+  "sendOtp": "Send code",
+  "orDivider": "or",
+  "continueWithGoogle": "Continue with Google",
+  "googleNeedsPhone": "A verified mobile number is required. After Google sign-in you will verify your number.",
+  "troubleSigningIn": "Can't access your account?",
+  "otpTitle": "Enter verification code",
+  "otpSubtitle": "We sent a 6-digit code to {phone}",
+  "@otpSubtitle": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "otpHint": "6-digit code",
+  "invalidOtp": "Enter the 6-digit code",
+  "verify": "Verify",
+  "resendCode": "Resend code",
+  "resendIn": "Resend in {seconds}s",
+  "@resendIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "changeNumber": "Change number",
+  "linkPhoneTitle": "Verify your mobile number",
+  "linkPhoneBody": "For safety, every AMBULINK account needs a verified mobile number so drivers and patients can reach each other.",
+  "signOut": "Sign out",
+  "authErrorInvalidCode": "The code is incorrect or has expired.",
+  "authErrorTooMany": "Too many attempts. Please wait and try again.",
+  "authErrorPhoneInUse": "This number is already linked to another account. Sign in with the number instead.",
+  "authErrorGeneric": "Sign-in failed. Please try again.",
+  "recoveryTitle": "Account recovery",
+  "recoveryIntro": "Choose the option that fits your situation.",
+  "recoveryLostGoogle": "Lost access to Google? Sign in with your registered mobile number instead. Your account is the same.",
+  "recoveryLostPhone": "Changed or lost your number? Sign in with Google if you linked it, then update your number in Profile.",
+  "recoveryLostBoth": "Lost both? Send a recovery request and our support team will verify your identity.",
+  "registeredPhone": "Registered mobile number",
+  "contactPhone": "Number we can reach you on now",
+  "fullName": "Full name",
+  "emailOptional": "Email (optional)",
+  "details": "Details",
+  "sendRequest": "Send request",
+  "recoverySent": "Request sent. Reference: {ref}. Support will contact you.",
+  "@recoverySent": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseRoleTitle": "How will you use AMBULINK?",
+  "rolePatient": "I need an ambulance",
+  "rolePatientDesc": "Request and track ambulances for yourself or someone else.",
+  "roleDriver": "I am an ambulance driver",
+  "roleDriverDesc": "Register your ambulance, get verified and receive nearby requests.",
+  "roleIsPermanent": "You can't switch roles yourself later. Contact support if you need to.",
+  "hello": "Hello, {name}",
+  "@hello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "findAmbulance": "Find ambulance",
+  "findAmbulanceDesc": "Book for routine or urgent transport",
+  "emergency": "EMERGENCY",
+  "emergencyDesc": "Critical — notify nearby ambulances now",
+  "activeBooking": "Active request",
+  "viewTrip": "View trip",
+  "bookingHistory": "Booking history",
+  "emergencyContacts": "Emergency contacts",
+  "profile": "Profile",
+  "settings": "Settings",
+  "home": "Home",
+  "trips": "Trips",
+  "earnings": "Earnings",
+  "notifications": "Notifications",
+  "noNotifications": "No notifications yet",
+  "pickup": "Pickup",
+  "destination": "Destination",
+  "currentLocation": "Current location",
+  "useMyLocation": "Use my location",
+  "searchDestination": "Search hospital or place",
+  "pickOnMap": "Move the map to set the pin",
+  "setPickupHere": "Set pickup here",
+  "setDestinationHere": "Set destination here",
+  "destinationOptionalCritical": "Destination (optional for critical)",
+  "ambulanceType": "Ambulance type",
+  "typeAny": "Any",
+  "typeBasic": "Basic (BLS)",
+  "typeAdvanced": "Advanced (ALS)",
+  "typeIcu": "ICU",
+  "typeNeonatal": "Neonatal",
+  "typeMortuary": "Mortuary",
+  "patientCondition": "Patient condition",
+  "conditionNormal": "Normal",
+  "conditionNormalDesc": "Routine medical transportation",
+  "conditionMedium": "Medium",
+  "conditionMediumDesc": "Urgent medical transportation",
+  "conditionCritical": "Critical",
+  "conditionCriticalDesc": "Immediate emergency assistance",
+  "notesForDriver": "Notes for the driver (floor, landmark, needs)",
+  "patientName": "Patient name",
+  "contactNumber": "Contact number",
+  "nearbyAmbulances": "{count, plural, =0{No ambulances visible nearby} =1{1 ambulance nearby} other{{count} ambulances nearby}}",
+  "@nearbyAmbulances": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nearestEta": "Nearest about {minutes} min away (approx.)",
+  "@nearestEta": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "estimatedFare": "Estimated fare",
+  "fareRange": "NPR {low} – {high}",
+  "@fareRange": {
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "cashPayment": "Pay in cash to the driver",
+  "approxNote": "Approximate. Final amount is agreed with the driver.",
+  "requestAmbulance": "Request ambulance",
+  "requestCritical": "Request CRITICAL ambulance",
+  "confirmRequestTitle": "Send request?",
+  "confirmCriticalBody": "Nearby verified ambulances will be alerted immediately. If the situation is life-threatening, also call 102.",
+  "alreadyActive": "You already have an active request.",
+  "locationNeeded": "Location permission is needed to find ambulances near you.",
+  "locationServicesOff": "Location services are turned off.",
+  "openSettings": "Open settings",
+  "grantPermission": "Allow location",
+  "selectDestination": "Please choose a destination",
+  "emergencyTitle": "Emergency",
+  "emergencyCallFirst": "Life-threatening? Call 102 now.",
+  "emergencyCallFirstBody": "Calling emergency services directly is the fastest way to get help. You can also alert nearby AMBULINK ambulances.",
+  "sendingYourLocation": "Your current location will be shared with the driver who accepts.",
+  "police100": "Police 100",
+  "statusSearching": "Finding an ambulance",
+  "statusDriverAssigned": "Driver assigned",
+  "statusAccepted": "Request accepted",
+  "statusOnTheWay": "On the way",
+  "statusArrived": "Arrived at pickup",
+  "statusPickedUp": "Patient picked up",
+  "statusReachedHospital": "Reached hospital",
+  "statusCompleted": "Trip completed",
+  "statusCancelled": "Cancelled",
+  "searchingDetail": "Alerting verified ambulances within {km} km…",
+  "@searchingDetail": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "searchingNoneYet": "No ambulance has accepted yet. We keep searching and widen the area.",
+  "noDriverFound": "No ambulance was available. If this is an emergency, call 102 now.",
+  "etaApprox": "ETA about {minutes} min (approx.)",
+  "@etaApprox": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "distanceKm": "{km} km",
+  "@distanceKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "yourDriver": "Your driver",
+  "callDriver": "Call driver",
+  "callPatient": "Call patient",
+  "shareTrip": "Share with emergency contacts",
+  "shareMessage": "AMBULINK update: {status}. Pickup: {pickup}. Location: {link}",
+  "@shareMessage": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "pickup": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelRequest": "Cancel request",
+  "cancelReasonTitle": "Why are you cancelling?",
+  "reasonChangedMind": "Changed my mind",
+  "reasonOtherTransport": "Found other transport",
+  "reasonDriverFar": "Driver is too far",
+  "reasonDriverNotResponding": "Driver not responding",
+  "reasonWrongLocation": "Wrong location",
+  "reasonEmergencyServices": "Called emergency services",
+  "reasonOther": "Other",
+  "cancelledBySystem": "No ambulance accepted in time.",
+  "rateTrip": "Rate your trip",
+  "rateComment": "Comment (optional)",
+  "thanksForRating": "Thank you for your feedback",
+  "vehicle": "Vehicle",
+  "rating": "Rating",
+  "tripDetails": "Trip details",
+  "requestedAt": "Requested",
+  "fare": "Fare",
+  "paid": "Paid {amount}",
+  "@paid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "noBookings": "No bookings yet",
+  "reportProblem": "Report a problem",
+  "addContact": "Add contact",
+  "contactName": "Name",
+  "relation": "Relation",
+  "noContacts": "Add family members to share your trip with them in an emergency.",
+  "maxContacts": "You can save up to 5 contacts.",
+  "driverRegistration": "Driver registration",
+  "stepPersonal": "Personal",
+  "stepLicence": "Licence",
+  "stepAmbulance": "Ambulance",
+  "stepServiceArea": "Service area",
+  "stepReview": "Review",
+  "profilePhoto": "Profile photo",
+  "takePhoto": "Take photo",
+  "chooseFromGallery": "Choose from gallery",
+  "uploading": "Uploading…",
+  "uploaded": "Uploaded",
+  "licenceNumber": "Driving licence number",
+  "licenceExpiry": "Licence expiry date",
+  "licencePhoto": "Licence photo",
+  "registrationNumber": "Ambulance registration number",
+  "registrationHint": "e.g. Ba 1 Ja 1234",
+  "vehicleModel": "Vehicle make / model",
+  "vehiclePhoto": "Vehicle photo",
+  "bluebook": "Bluebook (registration certificate)",
+  "insurance": "Insurance document",
+  "permit": "Route / operating permit",
+  "serviceArea": "Service area",
+  "noServiceAreas": "No service areas are configured yet. Please contact support.",
+  "emergencyContactName": "Emergency contact name",
+  "emergencyContactPhone": "Emergency contact number",
+  "submitForVerification": "Submit for verification",
+  "reviewInfo": "An administrator will check your documents. You can receive patient requests only after approval.",
+  "verificationPending": "Verification pending",
+  "verificationPendingBody": "Your documents are being reviewed. We'll notify you when you're approved.",
+  "verificationRejected": "Verification needs changes",
+  "verificationApproved": "Verified driver",
+  "fixAndResubmit": "Update documents",
+  "completeRegistration": "Complete registration",
+  "completeRegistrationBody": "Add your licence and ambulance documents to get verified.",
+  "online": "Online",
+  "offline": "Offline",
+  "goOnline": "Go online",
+  "goOffline": "Go offline",
+  "onlineHint": "You are visible to nearby patients and will receive requests.",
+  "offlineHint": "Go online to receive patient requests.",
+  "mustBeVerified": "You can go online after your account is verified.",
+  "backgroundLocationNotice": "While online, AMBULINK shares your location in the background so patients can find and track you. A notification is shown while sharing.",
+  "incomingRequests": "Incoming requests",
+  "noRequests": "No requests right now",
+  "accept": "Accept",
+  "reject": "Decline",
+  "expiresIn": "{seconds}s",
+  "@expiresIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "awayKm": "{km} km away",
+  "@awayKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "requestTaken": "This request is no longer available.",
+  "currentTrip": "Current trip",
+  "navigateToPickup": "Navigate to pickup",
+  "navigateToDestination": "Navigate to destination",
+  "markOnTheWay": "Start — on the way",
+  "markArrived": "Arrived at patient",
+  "markPickedUp": "Patient picked up",
+  "markReachedHospital": "Reached hospital",
+  "markCompleted": "Complete trip",
+  "withdraw": "Can't continue",
+  "withdrawConfirm": "The request will be sent to other ambulances. Use this only if you truly cannot continue.",
+  "withdrawReason": "Reason (e.g. vehicle breakdown)",
+  "cashCollection": "Cash collection",
+  "amountReceived": "Amount received (NPR)",
+  "recordPayment": "Record payment",
+  "completedTrips": "Completed trips",
+  "cashCollected": "Cash collected",
+  "patientNotes": "Patient notes",
+  "noDestination": "Destination not set — ask the patient",
+  "patientLocationLive": "Patient live location",
+  "language": "Language",
+  "english": "English",
+  "nepali": "नेपाली",
+  "notificationPermission": "Notifications",
+  "locationPermission": "Location",
+  "allowed": "Allowed",
+  "notAllowed": "Not allowed",
+  "about": "About AMBULINK",
+  "privacy": "Privacy & safety",
+  "privacyBody": "Your live location is shared only with the driver assigned to your request and authorised AMBULINK administrators. Drivers share their location only while online.",
+  "support": "Help & support",
+  "complaintCategory": "Category",
+  "complaintMessage": "Describe the problem",
+  "complaintSent": "Thanks. Our team will review it.",
+  "catService": "Service",
+  "catDriver": "Driver",
+  "catPatient": "Patient",
+  "catPayment": "Payment",
+  "catApp": "App problem",
+  "catSafety": "Safety",
+  "catOther": "Other",
+  "version": "Version {v}",
+  "@version": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "displayName": "Display name",
+  "email": "Email",
+  "phone": "Phone",
+  "bloodGroup": "Blood group",
+  "profileSaved": "Profile saved",
+  "accountSuspended": "Account suspended",
+  "accountSuspendedBody": "Your account has been suspended. Please contact AMBULINK support.",
+  "signOutConfirm": "Sign out of AMBULINK?",
+  "earningsToday": "Today",
+  "earningsMonth": "This month"
+}
