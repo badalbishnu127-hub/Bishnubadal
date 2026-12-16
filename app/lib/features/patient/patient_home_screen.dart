@@ -45,6 +45,35 @@ class PatientHomeScreen extends ConsumerWidget {
           _EmergencyButton(onTap: () => context.push(Routes.emergency)),
           const SizedBox(height: 14),
           AppCard(
+            key: const Key('saw-accident'),
+            onTap: active != null
+                ? () => context.push(Routes.tracking(active.id))
+                : () => context.push('${Routes.emergency}?case=accident&for=bystander'),
+            child: Row(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(color: AppColors.redSoft, borderRadius: BorderRadius.circular(16)),
+                  child: const Icon(Icons.car_crash_outlined, color: AppColors.red, size: 30),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(l.sawAccident, style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 2),
+                      Text(l.sawAccidentDesc, style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          AppCard(
             key: const Key('find-ambulance'),
             onTap: active != null ? () => context.push(Routes.tracking(active.id)) : () => context.push(Routes.book),
             child: Row(

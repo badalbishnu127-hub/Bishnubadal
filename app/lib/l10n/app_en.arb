@@ -402,5 +402,39 @@
   "accountSuspendedBody": "Your account has been suspended. Please contact AMBULINK support.",
   "signOutConfirm": "Sign out of AMBULINK?",
   "earningsToday": "Today",
-  "earningsMonth": "This month"
+  "earningsMonth": "This month",
+  "whatHappened": "What happened?",
+  "caseMedical": "Medical",
+  "caseMedicalDesc": "Illness, pregnancy, breathing or heart problem",
+  "caseAccident": "Accident",
+  "caseAccidentDesc": "Road accident, fall or injury",
+  "howManyInjured": "How many people are injured?",
+  "injuredPeople": "{count} injured",
+  "@injuredPeople": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "whoNeedsAmbulance": "Who needs the ambulance?",
+  "forMyself": "Myself",
+  "forMyselfDesc": "I am the patient",
+  "forSomeoneIKnow": "Family or friend",
+  "forSomeoneIKnowDesc": "Someone I know",
+  "forBystander": "Someone I don't know",
+  "forBystanderDesc": "I am at the scene, e.g. I saw a road accident",
+  "requesterSharedNotice": "Your number is shared with the driver so they can call you and find the exact spot.",
+  "patientNameUnknownHint": "Leave blank if you do not know the name",
+  "requestedBy": "Requested by: {who}",
+  "@requestedBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "requesterLabel": "Requester",
+  "sawAccident": "Saw an accident?",
+  "sawAccidentDesc": "Call an ambulance for someone else, even a stranger"
 }

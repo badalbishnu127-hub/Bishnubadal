@@ -97,6 +97,178 @@ class ConditionBadge extends StatelessWidget {
   }
 }
 
+/// Medical vs Accident, side by side.
+class CaseTypeSelector extends StatelessWidget {
+  const CaseTypeSelector({super.key, required this.value, required this.onChanged});
+  final CaseType value;
+  final ValueChanged<CaseType> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final c in CaseType.values) ...[
+          if (c != CaseType.values.first) const SizedBox(width: 10),
+          Expanded(
+            child: Semantics(
+              selected: c == value,
+              button: true,
+              label: '${c.label(l)}. ${c.description(l)}',
+              child: InkWell(
+                key: Key('case-${c.wire}'),
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => onChanged(c),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: c == value ? AppColors.redSoft : Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: c == value ? AppColors.red : AppColors.border, width: c == value ? 2 : 1),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(c.icon, color: c == value ? AppColors.red : AppColors.navy, size: 28),
+                      const SizedBox(height: 6),
+                      Text(c.label(l), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.navy)),
+                      Text(c.description(l), style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// How many people are injured (accidents only). The last chip means "this many or more".
+class InjuredCountSelector extends StatelessWidget {
+  const InjuredCountSelector({super.key, required this.value, required this.onChanged});
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  static const options = [1, 2, 3, 4, 5];
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final n in options)
+          ChoiceChip(
+            key: Key('injured-$n'),
+            label: Text(n == options.last ? '$n+' : '$n'),
+            selected: value == n,
+            selectedColor: AppColors.navy,
+            labelStyle: TextStyle(color: value == n ? Colors.white : AppColors.navy, fontWeight: FontWeight.w700),
+            showCheckmark: false,
+            onSelected: (_) => onChanged(n),
+          ),
+      ],
+    );
+  }
+}
+
+/// Who needs the ambulance: me, someone I know, or a stranger at the scene.
+class RequesterSelector extends StatelessWidget {
+  const RequesterSelector({super.key, required this.value, required this.onChanged});
+  final RequesterRelation value;
+  final ValueChanged<RequesterRelation> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Column(
+      children: [
+        for (final r in RequesterRelation.values) ...[
+          Semantics(
+            selected: r == value,
+            button: true,
+            label: '${r.label(l)}. ${r.description(l)}',
+            child: InkWell(
+              key: Key('requester-${r.wire}'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => onChanged(r),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: r == value ? AppColors.red : AppColors.border, width: r == value ? 2 : 1),
+                ),
+                child: Row(
+                  children: [
+                    Icon(r.icon, color: r == value ? AppColors.red : AppColors.navy),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(r.label(l), style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy)),
+                          Text(r.description(l), style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted)),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      r == value ? Icons.radio_button_checked : Icons.radio_button_off,
+                      color: r == value ? AppColors.red : AppColors.border,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ],
+    );
+  }
+}
+
+/// One line for drivers/admins: "Accident · 2 injured · Requested by a bystander".
+class CaseSummary extends StatelessWidget {
+  const CaseSummary({super.key, required this.booking, this.showRequesterContact = false});
+  final Booking booking;
+  final bool showRequesterContact;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final b = booking;
+    final parts = <String>[
+      b.caseType.label(l),
+      if (b.isAccident) l.injuredPeople(b.injuredCount),
+      if (b.requestedForOther) l.requestedBy(b.requesterRelation.label(l)),
+    ];
+    final contact = [b.requesterName, b.requesterPhone].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(b.caseType.icon, size: 18, color: b.isAccident ? AppColors.red : AppColors.navy),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(parts.join(' · '), style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy)),
+              if (showRequesterContact && b.requestedForOther && contact.isNotEmpty)
+                Text('${l.requesterLabel}: $contact', style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class StatusChip extends StatelessWidget {
   const StatusChip(this.status, {super.key});
   final BookingStatus status;

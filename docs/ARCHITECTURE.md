@@ -42,7 +42,7 @@ Clean-architecture layering with Riverpod:
 | `drivers` | uid | profile, licence, document URLs, verificationStatus, rating, trip and cash totals | self, admin |
 | `ambulances` | driver uid | registration, type, model, document URLs | self, admin |
 | `driver_locations` | driver uid | lat/lng/geohash, online, available, bookingId | self, admin, **patient of the active booking** |
-| `bookings` | auto | patient, condition, pickup/destination, status, history, dispatch state, driver snapshot, fare estimate, payment | patient, assigned driver, drivers currently offered, admin |
+| `bookings` | auto | patient, condition, case type (`medical`/`accident`) + injured count, requester (`self`/`known`/`bystander`) with requester name/phone, pickup/destination, status, history, dispatch state, driver snapshot, fare estimate, payment | patient, assigned driver, drivers currently offered, admin |
 | `bookings/{id}/tracking/patient` | fixed | patient live location until pickup | patient, assigned driver, admin |
 | `notifications` | auto | in-app inbox | owner, admin |
 | `ratings`, `payments` | booking id | trip rating, cash record | server writes, admin |
@@ -73,7 +73,8 @@ Drivers can withdraw before pick-up; the booking returns to `searching` and disp
 2. Each round queries `driver_locations` with geohash ranges around the pickup (`available == true`,
    verified, fresh location, matching ambulance type), skips drivers already notified, sorts by
    distance and offers the booking to a batch via `offeredDriverIds` + high-priority FCM.
-3. Policy by condition:
+3. Priority: by condition; within the same condition, accidents are served just ahead of medical cases (`bookingPriority`).
+4. Policy by condition:
 
    | Condition | Radii (km) | Batch | Offer timeout | Give up after |
    |---|---|---|---|---|

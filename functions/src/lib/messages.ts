@@ -13,16 +13,26 @@ const conditionLabel: Record<string, LocalizedText> = {
 };
 
 export const messages = {
-  newRequest: (condition: string, distanceKm: number) => ({
-    title: {
-      en: condition === 'critical' ? '🚨 CRITICAL emergency request' : `New ${conditionLabel[condition]?.en ?? ''} ambulance request`,
-      ne: condition === 'critical' ? '🚨 गम्भीर आपतकालीन अनुरोध' : `नयाँ ${conditionLabel[condition]?.ne ?? ''} एम्बुलेन्स अनुरोध`,
-    },
-    body: {
-      en: `Patient about ${distanceKm.toFixed(1)} km away. Open AMBULINK to accept.`,
-      ne: `बिरामी करिब ${distanceKm.toFixed(1)} कि.मी. टाढा। स्वीकार गर्न AMBULINK खोल्नुहोस्।`,
-    },
-  }),
+  newRequest: (condition: string, distanceKm: number, caseType = 'medical', injuredCount = 1) => {
+    const accident = caseType === 'accident';
+    const injured = accident && injuredCount > 1 ? { en: ` · ${injuredCount} injured`, ne: ` · ${injuredCount} जना घाइते` } : { en: '', ne: '' };
+    return {
+      title: {
+        en:
+          (condition === 'critical'
+            ? accident ? '🚨 CRITICAL accident request' : '🚨 CRITICAL emergency request'
+            : `New ${conditionLabel[condition]?.en ?? ''} ${accident ? 'accident' : 'ambulance'} request`) + injured.en,
+        ne:
+          (condition === 'critical'
+            ? accident ? '🚨 गम्भीर दुर्घटना अनुरोध' : '🚨 गम्भीर आपतकालीन अनुरोध'
+            : `नयाँ ${conditionLabel[condition]?.ne ?? ''} ${accident ? 'दुर्घटना' : 'एम्बुलेन्स'} अनुरोध`) + injured.ne,
+      },
+      body: {
+        en: `Patient about ${distanceKm.toFixed(1)} km away. Open AMBULINK to accept.`,
+        ne: `बिरामी करिब ${distanceKm.toFixed(1)} कि.मी. टाढा। स्वीकार गर्न AMBULINK खोल्नुहोस्।`,
+      },
+    };
+  },
   requestTaken: () => ({
     title: { en: 'Request no longer available', ne: 'अनुरोध अब उपलब्ध छैन' },
     body: { en: 'Another ambulance has accepted or the request was closed.', ne: 'अर्को एम्बुलेन्सले स्वीकार गर्‍यो वा अनुरोध बन्द भयो।' },

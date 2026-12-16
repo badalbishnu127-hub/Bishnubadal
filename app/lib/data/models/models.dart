@@ -267,6 +267,11 @@ class Booking {
     required this.ambulanceType,
     required this.pickup,
     required this.status,
+    this.caseType = CaseType.medical,
+    this.requesterRelation = RequesterRelation.self,
+    this.injuredCount = 1,
+    this.requesterName,
+    this.requesterPhone,
     this.destination,
     this.notes = '',
     this.driverId,
@@ -293,6 +298,11 @@ class Booking {
   final String patientName;
   final String patientPhone;
   final PatientCondition condition;
+  final CaseType caseType;
+  final RequesterRelation requesterRelation;
+  final int injuredCount;
+  final String? requesterName;
+  final String? requesterPhone;
   final AmbulanceType ambulanceType;
   final Place pickup;
   final Place? destination;
@@ -317,6 +327,8 @@ class Booking {
   final List<StatusEvent> history;
 
   bool get isCritical => condition == PatientCondition.critical;
+  bool get isAccident => caseType == CaseType.accident;
+  bool get requestedForOther => requesterRelation != RequesterRelation.self;
   bool get noDriverAvailable => status == BookingStatus.cancelled && cancelReason == 'no_driver_available';
 
   DateTime? timeOf(BookingStatus s) {
@@ -334,6 +346,11 @@ class Booking {
       patientName: _s(m['patientName']) ?? '',
       patientPhone: _s(m['patientPhone']) ?? '',
       condition: PatientCondition.fromWire(_s(m['condition'])),
+      caseType: CaseType.fromWire(_s(m['caseType'])),
+      requesterRelation: RequesterRelation.fromWire(_s(m['requesterRelation'])),
+      injuredCount: (m['injuredCount'] as num?)?.toInt() ?? 1,
+      requesterName: _s(m['requesterName']),
+      requesterPhone: _s(m['requesterPhone']),
       ambulanceType: AmbulanceType.fromWire(_s(m['ambulanceType'])),
       pickup: Place.fromMap(m['pickup']) ?? const Place(lat: 0, lng: 0),
       destination: Place.fromMap(m['destination']),

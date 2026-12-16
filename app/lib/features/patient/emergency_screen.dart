@@ -7,6 +7,7 @@ import '../../core/constants/enums.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/failure.dart';
 import '../../core/widgets/actions.dart';
+import '../../core/widgets/booking_widgets.dart';
 import '../../core/widgets/common.dart';
 import '../../data/models/models.dart';
 import '../../data/repositories/booking_repository.dart';
@@ -17,7 +18,9 @@ import '../session/session_providers.dart';
 
 /// One-tap CRITICAL request using the current location. Always offers 102 first.
 class EmergencyScreen extends ConsumerStatefulWidget {
-  const EmergencyScreen({super.key});
+  const EmergencyScreen({super.key, this.initialCaseType = CaseType.medical, this.initialRequester = RequesterRelation.self});
+  final CaseType initialCaseType;
+  final RequesterRelation initialRequester;
 
   @override
   ConsumerState<EmergencyScreen> createState() => _EmergencyScreenState();
@@ -26,6 +29,9 @@ class EmergencyScreen extends ConsumerStatefulWidget {
 class _EmergencyScreenState extends ConsumerState<EmergencyScreen> {
   final _notes = TextEditingController();
   final String _requestId = BookingRepository.newClientRequestId();
+  late CaseType _caseType = widget.initialCaseType;
+  late RequesterRelation _requester = widget.initialRequester;
+  int _injured = 1;
 
   @override
   void dispose() {
@@ -48,6 +54,9 @@ class _EmergencyScreenState extends ConsumerState<EmergencyScreen> {
     try {
       final id = await ref.read(bookingRepositoryProvider).createBooking(
             condition: PatientCondition.critical,
+            caseType: _caseType,
+            requesterRelation: _requester,
+            injuredCount: _injured,
             pickup: Place(lat: pos.latitude, lng: pos.longitude, address: address),
             ambulanceType: AmbulanceType.any,
             notes: _notes.text,
@@ -115,7 +124,18 @@ class _EmergencyScreenState extends ConsumerState<EmergencyScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+          SectionTitle(l.whatHappened),
+          CaseTypeSelector(value: _caseType, onChanged: (c) => setState(() => _caseType = c)),
+          if (_caseType == CaseType.accident) ...[
+            const SizedBox(height: 12),
+            SectionTitle(l.howManyInjured),
+            InjuredCountSelector(value: _injured, onChanged: (n) => setState(() => _injured = n)),
+          ],
+          const SizedBox(height: 16),
+          SectionTitle(l.whoNeedsAmbulance),
+          RequesterSelector(value: _requester, onChanged: (r) => setState(() => _requester = r)),
+          const SizedBox(height: 4),
           Text(l.sendingYourLocation, style: const TextStyle(color: AppColors.textMuted)),
           const SizedBox(height: 12),
           TextField(controller: _notes, maxLength: 300, maxLines: 2, decoration: InputDecoration(labelText: l.notesForDriver)),
@@ -128,7 +148,8 @@ class _EmergencyScreenState extends ConsumerState<EmergencyScreen> {
           ),
           const SizedBox(height: 12),
           TextButton(
-            onPressed: () => context.pushReplacement('${Routes.book}?condition=critical'),
+            onPressed: () =>
+                context.pushReplacement('${Routes.book}?condition=critical&case=${_caseType.wire}&for=${_requester.wire}'),
             child: Text('${l.destination} / ${l.ambulanceType} →'),
           ),
           const SizedBox(height: 12),

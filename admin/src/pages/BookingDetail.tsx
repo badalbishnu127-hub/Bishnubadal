@@ -59,6 +59,16 @@ export default function BookingDetail() {
           <dl>
             <dt>Status</dt><dd><Badge value={b.status} />{b.cancelReason && <> · {label(b.cancelReason)} ({b.cancelledBy})</>}</dd>
             <dt>Condition</dt><dd><Badge value={b.condition} /></dd>
+            <dt>Case</dt>
+            <dd>{b.caseType === 'accident' ? `Accident · ${b.injuredCount ?? 1} injured` : 'Medical'}</dd>
+            <dt>Requested by</dt>
+            <dd>
+              {!b.requesterRelation || b.requesterRelation === 'self'
+                ? 'Patient'
+                : <>{b.requesterRelation === 'bystander' ? 'Bystander at the scene' : 'Family / friend'}
+                    {b.requesterName ? ` · ${b.requesterName}` : ''}
+                    {b.requesterPhone && <> · <a href={`tel:${b.requesterPhone}`}>{b.requesterPhone}</a></>}</>}
+            </dd>
             <dt>Ambulance type</dt><dd>{label(b.ambulanceType)}</dd>
             <dt>Patient</dt><dd>{b.patientName} · <a href={`tel:${b.patientPhone}`}>{b.patientPhone}</a></dd>
             <dt>Pickup</dt><dd>{b.pickup?.address || '—'} {pickupLink && <a href={pickupLink} target="_blank" rel="noreferrer">map</a>}</dd>

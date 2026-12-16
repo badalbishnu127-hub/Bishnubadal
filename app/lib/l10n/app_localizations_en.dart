@@ -927,4 +927,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get earningsMonth => 'This month';
+
+  @override
+  String get whatHappened => 'What happened?';
+
+  @override
+  String get caseMedical => 'Medical';
+
+  @override
+  String get caseMedicalDesc => 'Illness, pregnancy, breathing or heart problem';
+
+  @override
+  String get caseAccident => 'Accident';
+
+  @override
+  String get caseAccidentDesc => 'Road accident, fall or injury';
+
+  @override
+  String get howManyInjured => 'How many people are injured?';
+
+  @override
+  String injuredPeople(int count) {
+    return '$count injured';
+  }
+
+  @override
+  String get whoNeedsAmbulance => 'Who needs the ambulance?';
+
+  @override
+  String get forMyself => 'Myself';
+
+  @override
+  String get forMyselfDesc => 'I am the patient';
+
+  @override
+  String get forSomeoneIKnow => 'Family or friend';
+
+  @override
+  String get forSomeoneIKnowDesc => 'Someone I know';
+
+  @override
+  String get forBystander => 'Someone I don\'t know';
+
+  @override
+  String get forBystanderDesc => 'I am at the scene, e.g. I saw a road accident';
+
+  @override
+  String get requesterSharedNotice => 'Your number is shared with the driver so they can call you and find the exact spot.';
+
+  @override
+  String get patientNameUnknownHint => 'Leave blank if you do not know the name';
+
+  @override
+  String requestedBy(String who) {
+    return 'Requested by: $who';
+  }
+
+  @override
+  String get requesterLabel => 'Requester';
+
+  @override
+  String get sawAccident => 'Saw an accident?';
+
+  @override
+  String get sawAccidentDesc => 'Call an ambulance for someone else, even a stranger';
 }

@@ -145,4 +145,25 @@ void main() {
       expect(go(Routes.patientHome, profileLoading: true), Routes.splash);
     });
   });
+
+  test('Booking.fromMap reads accident and third-party fields', () {
+    final b = Booking.fromMap('acc', {
+      'caseType': 'accident',
+      'requesterRelation': 'bystander',
+      'injuredCount': 3,
+      'requesterName': 'Ram',
+      'requesterPhone': '+9779841234567',
+      'condition': 'critical',
+    });
+    expect(b.isAccident, isTrue);
+    expect(b.requestedForOther, isTrue);
+    expect(b.requesterRelation, RequesterRelation.bystander);
+    expect(b.injuredCount, 3);
+    // Older bookings without these fields stay medical / self.
+    final old = Booking.fromMap('old', {});
+    expect(old.caseType, CaseType.medical);
+    expect(old.requesterRelation, RequesterRelation.self);
+    expect(old.injuredCount, 1);
+    expect(CaseType.fromWire('nonsense'), CaseType.medical);
+  });
 }

@@ -43,6 +43,29 @@ export const CONDITION_PRIORITY: Record<Condition, number> = {
   normal: 3,
 };
 
+/** What happened: a medical problem (illness etc.) or an accident / injury. */
+export const CASE_TYPES = ['medical', 'accident'] as const;
+export type CaseType = (typeof CASE_TYPES)[number];
+
+/**
+ * Who is asking for the ambulance, relative to the patient:
+ *  - self: the requester is the patient
+ *  - known: family member / friend
+ *  - bystander: a stranger at the scene (e.g. someone who saw a road accident)
+ */
+export const REQUESTER_RELATIONS = ['self', 'known', 'bystander'] as const;
+export type RequesterRelation = (typeof REQUESTER_RELATIONS)[number];
+
+export const MAX_INJURED = 20;
+
+/**
+ * Dispatch priority (lower = sooner). Accidents of the same condition are
+ * served just ahead of medical cases, without jumping a more severe condition.
+ */
+export function bookingPriority(condition: Condition, caseType: CaseType): number {
+  return CONDITION_PRIORITY[condition] - (caseType === 'accident' ? 0.5 : 0);
+}
+
 export const AMBULANCE_TYPES = ['basic', 'advanced', 'icu', 'mortuary', 'neonatal'] as const;
 export type AmbulanceType = (typeof AMBULANCE_TYPES)[number];
 export type RequestedAmbulanceType = AmbulanceType | 'any';

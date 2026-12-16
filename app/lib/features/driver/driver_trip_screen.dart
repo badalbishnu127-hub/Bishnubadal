@@ -172,6 +172,8 @@ class DriverTripScreen extends ConsumerWidget {
                                 ),
                             ],
                           ),
+                          const SizedBox(height: 10),
+                          CaseSummary(booking: b, showRequesterContact: true),
                           if (b.notes.isNotEmpty) ...[
                             const SizedBox(height: 10),
                             Text('${l.patientNotes}: ${b.notes}', style: const TextStyle(fontStyle: FontStyle.italic)),

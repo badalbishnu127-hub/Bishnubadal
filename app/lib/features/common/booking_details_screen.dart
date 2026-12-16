@@ -36,6 +36,8 @@ class BookingDetailsScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         InfoRow(icon: Icons.schedule, label: l.requestedAt, value: Fmt.dateTime(b.createdAt, locale: locale)),
+                        CaseSummary(booking: b),
+                        const SizedBox(height: 10),
                         PlaceTile(icon: Icons.my_location, color: AppColors.red, label: l.pickup, place: b.pickup),
                         const SizedBox(height: 10),
                         PlaceTile(icon: Icons.local_hospital, color: AppColors.navy, label: l.destination, place: b.destination),

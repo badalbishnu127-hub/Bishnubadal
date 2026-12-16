@@ -167,9 +167,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootNavigatorKey,
         builder: (_, s) => BookingScreen(
           initialCondition: PatientCondition.fromWire(s.uri.queryParameters['condition']),
+          initialCaseType: CaseType.fromWire(s.uri.queryParameters['case']),
+          initialRequester: RequesterRelation.fromWire(s.uri.queryParameters['for']),
         ),
       ),
-      GoRoute(path: Routes.emergency, parentNavigatorKey: rootNavigatorKey, builder: (_, _) => const EmergencyScreen()),
+      GoRoute(path: Routes.emergency, parentNavigatorKey: rootNavigatorKey, builder: (_, s) => EmergencyScreen(
+          initialCaseType: CaseType.fromWire(s.uri.queryParameters['case']),
+          initialRequester: RequesterRelation.fromWire(s.uri.queryParameters['for']),
+        ),
+      ),
       GoRoute(
         path: Routes.contacts,
         parentNavigatorKey: rootNavigatorKey,

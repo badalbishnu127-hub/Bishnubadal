@@ -5,6 +5,11 @@ import {
   BookingStatus,
   CANCEL_REASONS,
   CancelReason,
+  CASE_TYPES,
+  CaseType,
+  MAX_INJURED,
+  REQUESTER_RELATIONS,
+  RequesterRelation,
   CONDITIONS,
   Condition,
   Place,
@@ -56,6 +61,33 @@ export function condition(v: unknown): Condition {
     throw new ValidationError('condition must be normal, medium or critical');
   }
   return v as Condition;
+}
+
+/** Missing means a medical case (older app versions do not send it). */
+export function caseType(v: unknown): CaseType {
+  if (v === undefined || v === null) return 'medical';
+  if (typeof v !== 'string' || !(CASE_TYPES as readonly string[]).includes(v)) {
+    throw new ValidationError('caseType must be medical or accident');
+  }
+  return v as CaseType;
+}
+
+/** Missing means the requester is the patient. */
+export function requesterRelation(v: unknown): RequesterRelation {
+  if (v === undefined || v === null) return 'self';
+  if (typeof v !== 'string' || !(REQUESTER_RELATIONS as readonly string[]).includes(v)) {
+    throw new ValidationError('requesterRelation must be self, known or bystander');
+  }
+  return v as RequesterRelation;
+}
+
+/** Number of injured people; only meaningful for accidents (defaults to 1). */
+export function injuredCount(v: unknown): number {
+  if (v === undefined || v === null) return 1;
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > MAX_INJURED) {
+    throw new ValidationError(`injuredCount must be a whole number from 1 to ${MAX_INJURED}`);
+  }
+  return v;
 }
 
 export function ambulanceType(v: unknown): RequestedAmbulanceType {

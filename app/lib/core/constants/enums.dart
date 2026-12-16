@@ -104,6 +104,63 @@ enum PatientCondition {
       };
 }
 
+/// What happened. Mirrors CASE_TYPES in functions/src/domain/types.ts.
+enum CaseType {
+  medical('medical'),
+  accident('accident');
+
+  const CaseType(this.wire);
+  final String wire;
+
+  static CaseType fromWire(String? v) => CaseType.values.firstWhere((c) => c.wire == v, orElse: () => CaseType.medical);
+
+  IconData get icon => switch (this) {
+        medical => Icons.medical_services_outlined,
+        accident => Icons.car_crash_outlined,
+      };
+
+  String label(AppLocalizations l) => switch (this) {
+        medical => l.caseMedical,
+        accident => l.caseAccident,
+      };
+
+  String description(AppLocalizations l) => switch (this) {
+        medical => l.caseMedicalDesc,
+        accident => l.caseAccidentDesc,
+      };
+}
+
+/// Who is asking for the ambulance. Mirrors REQUESTER_RELATIONS in functions.
+enum RequesterRelation {
+  self('self'),
+  known('known'),
+  bystander('bystander');
+
+  const RequesterRelation(this.wire);
+  final String wire;
+
+  static RequesterRelation fromWire(String? v) =>
+      RequesterRelation.values.firstWhere((r) => r.wire == v, orElse: () => RequesterRelation.self);
+
+  IconData get icon => switch (this) {
+        self => Icons.person_outline,
+        known => Icons.family_restroom,
+        bystander => Icons.volunteer_activism_outlined,
+      };
+
+  String label(AppLocalizations l) => switch (this) {
+        self => l.forMyself,
+        known => l.forSomeoneIKnow,
+        bystander => l.forBystander,
+      };
+
+  String description(AppLocalizations l) => switch (this) {
+        self => l.forMyselfDesc,
+        known => l.forSomeoneIKnowDesc,
+        bystander => l.forBystanderDesc,
+      };
+}
+
 enum AmbulanceType {
   any('any'),
   basic('basic'),

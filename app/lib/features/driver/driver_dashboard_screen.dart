@@ -321,7 +321,9 @@ class _OfferCardState extends ConsumerState<_OfferCard> {
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
+          CaseSummary(booking: b),
+          const SizedBox(height: 10),
           PlaceTile(icon: Icons.my_location, color: AppColors.red, label: l.pickup, place: b.pickup),
           if (km != null)
             Padding(

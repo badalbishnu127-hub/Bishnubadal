@@ -1786,6 +1786,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This month'**
   String get earningsMonth;
+
+  /// No description provided for @whatHappened.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened?'**
+  String get whatHappened;
+
+  /// No description provided for @caseMedical.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical'**
+  String get caseMedical;
+
+  /// No description provided for @caseMedicalDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Illness, pregnancy, breathing or heart problem'**
+  String get caseMedicalDesc;
+
+  /// No description provided for @caseAccident.
+  ///
+  /// In en, this message translates to:
+  /// **'Accident'**
+  String get caseAccident;
+
+  /// No description provided for @caseAccidentDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Road accident, fall or injury'**
+  String get caseAccidentDesc;
+
+  /// No description provided for @howManyInjured.
+  ///
+  /// In en, this message translates to:
+  /// **'How many people are injured?'**
+  String get howManyInjured;
+
+  /// No description provided for @injuredPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} injured'**
+  String injuredPeople(int count);
+
+  /// No description provided for @whoNeedsAmbulance.
+  ///
+  /// In en, this message translates to:
+  /// **'Who needs the ambulance?'**
+  String get whoNeedsAmbulance;
+
+  /// No description provided for @forMyself.
+  ///
+  /// In en, this message translates to:
+  /// **'Myself'**
+  String get forMyself;
+
+  /// No description provided for @forMyselfDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'I am the patient'**
+  String get forMyselfDesc;
+
+  /// No description provided for @forSomeoneIKnow.
+  ///
+  /// In en, this message translates to:
+  /// **'Family or friend'**
+  String get forSomeoneIKnow;
+
+  /// No description provided for @forSomeoneIKnowDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone I know'**
+  String get forSomeoneIKnowDesc;
+
+  /// No description provided for @forBystander.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone I don't know'**
+  String get forBystander;
+
+  /// No description provided for @forBystanderDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'I am at the scene, e.g. I saw a road accident'**
+  String get forBystanderDesc;
+
+  /// No description provided for @requesterSharedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your number is shared with the driver so they can call you and find the exact spot.'**
+  String get requesterSharedNotice;
+
+  /// No description provided for @patientNameUnknownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave blank if you do not know the name'**
+  String get patientNameUnknownHint;
+
+  /// No description provided for @requestedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested by: {who}'**
+  String requestedBy(String who);
+
+  /// No description provided for @requesterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Requester'**
+  String get requesterLabel;
+
+  /// No description provided for @sawAccident.
+  ///
+  /// In en, this message translates to:
+  /// **'Saw an accident?'**
+  String get sawAccident;
+
+  /// No description provided for @sawAccidentDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Call an ambulance for someone else, even a stranger'**
+  String get sawAccidentDesc;
 }
 
 class _AppLocalizationsDelegate

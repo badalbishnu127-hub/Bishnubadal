@@ -27,12 +27,23 @@ export function BookingTable({ docs }: { docs: Doc[] }) {
         {docs.map((b) => (
           <tr key={b.id} className={b.condition === 'critical' && ACTIVE_STATUSES.includes(b.status) ? 'row-critical' : ''}>
             <td>{fmtDate(b.createdAt)}</td>
-            <td><Badge value={b.condition} /></td>
+            <td>
+              <Badge value={b.condition} />
+              <div className="muted small">
+                {b.caseType === 'accident' ? `Accident · ${b.injuredCount ?? 1} injured` : 'Medical'}
+              </div>
+            </td>
             <td>
               <Badge value={b.status} />
               {b.cancelReason && <div className="muted small">{label(b.cancelReason)}</div>}
             </td>
-            <td>{b.patientName || '—'}<div className="muted small">{b.patientPhone}</div></td>
+            <td>
+              {b.patientName || '—'}
+              <div className="muted small">{b.patientPhone}</div>
+              {b.requesterRelation && b.requesterRelation !== 'self' && (
+                <div className="muted small">by {b.requesterRelation === 'bystander' ? 'bystander' : 'family/friend'}</div>
+              )}
+            </td>
             <td className="clip">{b.pickup?.address || '—'}</td>
             <td>{b.driver?.name || (b.status === 'searching' ? <span className="muted">round {b.dispatchRound ?? 0}</span> : '—')}</td>
             <td>{label(b.ambulanceType)}</td>

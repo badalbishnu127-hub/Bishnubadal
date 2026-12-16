@@ -115,6 +115,9 @@ class BookingRepository {
 
   Future<String> createBooking({
     required PatientCondition condition,
+    CaseType caseType = CaseType.medical,
+    RequesterRelation requesterRelation = RequesterRelation.self,
+    int injuredCount = 1,
     required Place pickup,
     Place? destination,
     required AmbulanceType ambulanceType,
@@ -125,6 +128,9 @@ class BookingRepository {
   }) async {
     final res = await _fn.call('createBooking', {
       'condition': condition.wire,
+      'caseType': caseType.wire,
+      'requesterRelation': requesterRelation.wire,
+      if (caseType == CaseType.accident) 'injuredCount': injuredCount,
       'pickup': pickup.toMap(),
       'destination': ?destination?.toMap(),
       'ambulanceType': ambulanceType.wire,

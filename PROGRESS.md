@@ -9,5 +9,7 @@
 - [x] Admin dashboard + emulator e2e test
 - [x] Docs (setup/credentials, architecture, testing)
 - [x] Android APK builds (debug + release, R8) verified in the cloud container — unsigned-for-store (debug key) and without Firebase config until you add yours
+- [x] Accident vs medical case type, injured count, and third-party requests (family/friend or a bystander at the scene) — backend, app, admin
+- [ ] Flutter compile check of the accident/third-party change (no Flutter SDK in the cloud container when it was made)
 - [ ] iOS build — requires macOS + Xcode
 - [ ] Real-device verification with production credentials (see docs/TESTING.md)

@@ -5,6 +5,7 @@ import { DEFAULT_TARIFFS, estimateFare, mergeTariffs } from '../../src/domain/fa
 import { approxEtaMinutes, coarsen, haversineKm, isValidLatLng } from '../../src/domain/geo';
 import { canDriverTransition, canDriverWithdraw, canPatientCancel, isActive } from '../../src/domain/status';
 import * as v from '../../src/domain/validation';
+import { bookingPriority } from '../../src/domain/types';
 
 const KATHMANDU = { lat: 27.7172, lng: 85.324 };
 const POKHARA = { lat: 28.2096, lng: 83.9856 };
@@ -173,5 +174,33 @@ describe('validation', () => {
   it('limits string length', () => {
     assert.throws(() => v.str('x'.repeat(301), 'notes', { max: 300 }), v.ValidationError);
     assert.equal(v.str('', 'notes', { max: 10, optional: true }), undefined);
+  });
+});
+
+describe('accident and third-party requests', () => {
+  it('defaults to a medical case requested by the patient', () => {
+    assert.equal(v.caseType(undefined), 'medical');
+    assert.equal(v.requesterRelation(undefined), 'self');
+    assert.equal(v.injuredCount(undefined), 1);
+  });
+  it('accepts accident, family and bystander requests', () => {
+    assert.equal(v.caseType('accident'), 'accident');
+    assert.equal(v.requesterRelation('known'), 'known');
+    assert.equal(v.requesterRelation('bystander'), 'bystander');
+    assert.equal(v.injuredCount(4), 4);
+  });
+  it('rejects unknown values', () => {
+    assert.throws(() => v.caseType('fire'));
+    assert.throws(() => v.requesterRelation('police'));
+    assert.throws(() => v.injuredCount(0));
+    assert.throws(() => v.injuredCount(2.5));
+    assert.throws(() => v.injuredCount(99));
+  });
+  it('serves accidents just ahead of medical cases of the same condition', () => {
+    assert.ok(bookingPriority('critical', 'accident') < bookingPriority('critical', 'medical'));
+    assert.ok(bookingPriority('medium', 'accident') < bookingPriority('medium', 'medical'));
+    // never ahead of a more severe condition
+    assert.ok(bookingPriority('critical', 'medical') < bookingPriority('medium', 'accident'));
+    assert.ok(bookingPriority('medium', 'medical') < bookingPriority('normal', 'accident'));
   });
 });

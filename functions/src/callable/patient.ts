@@ -2,7 +2,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { estimateFare } from '../domain/fare';
 import { coarsen, haversineKm, approxEtaMinutes, approxRoadKm } from '../domain/geo';
 import { canPatientCancel, isActive } from '../domain/status';
-import { CONDITION_PRIORITY } from '../domain/types';
+import { bookingPriority } from '../domain/types';
 import * as v from '../domain/validation';
 import { audit } from '../lib/audit';
 import { callable, requireCtx } from '../lib/callable';
@@ -80,6 +80,9 @@ export const createBooking = callable<unknown, unknown>('createBooking', async (
   const ctx = requireCtx(c);
   const data = v.asObject(raw, 'request');
   const condition = v.condition(data.condition);
+  const caseType = v.caseType(data.caseType);
+  const requesterRelation = v.requesterRelation(data.requesterRelation);
+  const injuredCount = caseType === 'accident' ? v.injuredCount(data.injuredCount) : 1;
   const pickup = v.place(data.pickup, 'pickup');
   const destination = v.optionalPlace(data.destination, 'destination');
   if (!destination && condition !== 'critical') {
@@ -121,10 +124,19 @@ export const createBooking = callable<unknown, unknown>('createBooking', async (
     tx.set(bookingRef, {
       id: bookingRef.id,
       patientId: ctx.uid,
-      patientName: patientName ?? userSnap.get('displayName') ?? 'Patient',
+      // For a bystander request the patient is usually a stranger whose name is unknown.
+      patientName:
+        patientName ??
+        (requesterRelation === 'self' ? userSnap.get('displayName') ?? 'Patient' : requesterRelation === 'bystander' ? 'Unknown' : 'Patient'),
       patientPhone: contactPhone,
+      // The person who asked for the ambulance (may differ from the patient).
+      requesterRelation,
+      requesterName: userSnap.get('displayName') ?? null,
+      requesterPhone: ctx.phone,
+      caseType,
+      injuredCount,
       condition,
-      priority: CONDITION_PRIORITY[condition],
+      priority: bookingPriority(condition, caseType),
       ambulanceType,
       notes,
       pickup: { ...pickup, geohash: geohashForLocation([pickup.lat, pickup.lng]) },
@@ -158,7 +170,7 @@ export const createBooking = callable<unknown, unknown>('createBooking', async (
         actorId: ctx.uid,
         actorRole: 'patient',
         bookingId: bookingRef.id,
-        details: { condition, ambulanceType },
+        details: { condition, caseType, requesterRelation, injuredCount, ambulanceType },
       },
       tx,
     );

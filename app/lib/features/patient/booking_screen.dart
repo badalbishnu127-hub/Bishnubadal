@@ -22,8 +22,15 @@ import '../session/session_providers.dart';
 enum _PickMode { none, pickup, destination }
 
 class BookingScreen extends ConsumerStatefulWidget {
-  const BookingScreen({super.key, this.initialCondition = PatientCondition.normal});
+  const BookingScreen({
+    super.key,
+    this.initialCondition = PatientCondition.normal,
+    this.initialCaseType = CaseType.medical,
+    this.initialRequester = RequesterRelation.self,
+  });
   final PatientCondition initialCondition;
+  final CaseType initialCaseType;
+  final RequesterRelation initialRequester;
 
   @override
   ConsumerState<BookingScreen> createState() => _BookingScreenState();
@@ -34,6 +41,9 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   final _notes = TextEditingController();
   final _patientName = TextEditingController();
   late PatientCondition _condition = widget.initialCondition;
+  late CaseType _caseType = widget.initialCaseType;
+  late RequesterRelation _requester = widget.initialRequester;
+  int _injured = 1;
   AmbulanceType _type = AmbulanceType.any;
   Place? _pickup;
   Place? _destination;
@@ -152,6 +162,9 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     try {
       final id = await ref.read(bookingRepositoryProvider).createBooking(
             condition: _condition,
+            caseType: _caseType,
+            requesterRelation: _requester,
+            injuredCount: _injured,
             pickup: pickup,
             destination: _destination,
             ambulanceType: _type,
@@ -301,6 +314,22 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
+                SectionTitle(l.whoNeedsAmbulance),
+                RequesterSelector(value: _requester, onChanged: (r) => setState(() => _requester = r)),
+                if (_requester != RequesterRelation.self)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(l.requesterSharedNotice, style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted)),
+                  ),
+                const SizedBox(height: 8),
+                SectionTitle(l.whatHappened),
+                CaseTypeSelector(value: _caseType, onChanged: (c) => setState(() => _caseType = c)),
+                if (_caseType == CaseType.accident) ...[
+                  const SizedBox(height: 12),
+                  SectionTitle(l.howManyInjured),
+                  InjuredCountSelector(value: _injured, onChanged: (n) => setState(() => _injured = n)),
+                ],
+                const SizedBox(height: 16),
                 SectionTitle(l.patientCondition),
                 ConditionSelector(value: _condition, onChanged: (c) => setState(() => _condition = c)),
                 const SizedBox(height: 8),
@@ -328,7 +357,10 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                 TextField(
                   controller: _patientName,
                   textCapitalization: TextCapitalization.words,
-                  decoration: InputDecoration(labelText: '${l.patientName} (${l.optional})'),
+                  decoration: InputDecoration(
+                    labelText: '${l.patientName} (${l.optional})',
+                    helperText: _requester == RequesterRelation.bystander ? l.patientNameUnknownHint : null,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(

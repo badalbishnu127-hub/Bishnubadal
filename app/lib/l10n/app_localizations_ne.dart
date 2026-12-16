@@ -926,4 +926,68 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get earningsMonth => 'यो महिना';
+
+  @override
+  String get whatHappened => 'के भयो?';
+
+  @override
+  String get caseMedical => 'स्वास्थ्य समस्या';
+
+  @override
+  String get caseMedicalDesc => 'बिरामी, सुत्केरी, सास वा मुटुको समस्या';
+
+  @override
+  String get caseAccident => 'दुर्घटना';
+
+  @override
+  String get caseAccidentDesc => 'सडक दुर्घटना, लडेको वा चोटपटक';
+
+  @override
+  String get howManyInjured => 'कति जना घाइते छन्?';
+
+  @override
+  String injuredPeople(int count) {
+    return '$count जना घाइते';
+  }
+
+  @override
+  String get whoNeedsAmbulance => 'एम्बुलेन्स कसलाई चाहिएको हो?';
+
+  @override
+  String get forMyself => 'म आफैंलाई';
+
+  @override
+  String get forMyselfDesc => 'बिरामी म नै हुँ';
+
+  @override
+  String get forSomeoneIKnow => 'परिवार वा साथी';
+
+  @override
+  String get forSomeoneIKnowDesc => 'मैले चिनेको व्यक्ति';
+
+  @override
+  String get forBystander => 'नचिनेको व्यक्ति';
+
+  @override
+  String get forBystanderDesc => 'म घटनास्थलमा छु, जस्तै सडक दुर्घटना देखें';
+
+  @override
+  String get requesterSharedNotice => 'चालकले फोन गरेर ठ्याक्कै ठाउँ पत्ता लगाउन सकून् भनेर तपाईंको नम्बर चालकलाई दिइन्छ।';
+
+  @override
+  String get patientNameUnknownHint => 'नाम थाहा छैन भने खाली छोड्नुहोस्';
+
+  @override
+  String requestedBy(String who) {
+    return 'अनुरोध गर्ने: $who';
+  }
+
+  @override
+  String get requesterLabel => 'अनुरोध गर्ने';
+
+  @override
+  String get sawAccident => 'दुर्घटना देख्नुभयो?';
+
+  @override
+  String get sawAccidentDesc => 'अरूका लागि, नचिनेको व्यक्तिका लागि पनि एम्बुलेन्स बोलाउनुहोस्';
 }
