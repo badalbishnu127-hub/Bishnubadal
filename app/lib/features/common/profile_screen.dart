@@ -161,6 +161,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               title: Text(l.signOut, style: const TextStyle(color: AppColors.redDark)),
               onTap: () => signOutFlow(context, ref),
             ),
+            ListTile(
+              leading: const Icon(Icons.delete_forever_outlined, color: AppColors.redDark),
+              title: Text(l.deleteAccount, style: const TextStyle(color: AppColors.redDark)),
+              onTap: () => deleteAccountFlow(context, ref),
+            ),
           ],
         ),
       ),
@@ -182,5 +187,30 @@ Future<void> signOutFlow(BuildContext context, WidgetRef ref) async {
     }
   }
   if (user != null) await ref.read(pushServiceProvider).unregisterUser(user.uid);
+  await ref.read(authRepositoryProvider).signOut();
+}
+
+/// Deletes the account after a clear warning, then signs out locally.
+Future<void> deleteAccountFlow(BuildContext context, WidgetRef ref) async {
+  final l = context.l10n;
+  final yes = await confirmDialog(
+    context,
+    title: l.deleteAccount,
+    body: l.deleteAccountConfirm,
+    confirmLabel: l.deleteAccount,
+    destructive: true,
+  );
+  if (!yes || !context.mounted) return;
+  final user = ref.read(appUserProvider).value;
+  final ok = await guarded(context, () => ref.read(userRepositoryProvider).deleteAccount());
+  if (!ok) return;
+  if (context.mounted) showSnack(context, l.accountDeleted);
+  if (user != null) {
+    try {
+      await ref.read(pushServiceProvider).unregisterUser(user.uid);
+    } catch (_) {
+      // The user document is already gone; nothing left to unregister.
+    }
+  }
   await ref.read(authRepositoryProvider).signOut();
 }

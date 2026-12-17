@@ -1775,6 +1775,24 @@ abstract class AppLocalizations {
   /// **'Sign out of AMBULINK?'**
   String get signOutConfirm;
 
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your AmbuLink account, profile, emergency contacts and driver documents. Past trips are kept without your name and phone number. This cannot be undone.'**
+  String get deleteAccountConfirm;
+
+  /// No description provided for @accountDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been deleted'**
+  String get accountDeleted;
+
   /// No description provided for @earningsToday.
   ///
   /// In en, this message translates to:

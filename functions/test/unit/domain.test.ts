@@ -4,7 +4,7 @@ import { DISPATCH_POLICIES, DriverCandidate, radiusForRound, searchExpired, sele
 import { DEFAULT_TARIFFS, estimateFare, mergeTariffs } from '../../src/domain/fare';
 import { approxEtaMinutes, coarsen, haversineKm, isValidLatLng } from '../../src/domain/geo';
 import { canDriverTransition, canDriverWithdraw, canPatientCancel, isActive } from '../../src/domain/status';
-import { modeSwitchBlocker } from '../../src/domain/mode';
+import { accountDeletionBlocker, modeSwitchBlocker } from '../../src/domain/mode';
 import * as v from '../../src/domain/validation';
 import { bookingPriority, DRIVING_EXPERIENCE, isStillValid } from '../../src/domain/types';
 
@@ -228,5 +228,13 @@ describe('patient / driver mode switch', () => {
   it('blocks leaving a request or a trip half-way', () => {
     assert.ok(modeSwitchBlocker('driver', { patientActiveBookingId: 'b1' }));
     assert.ok(modeSwitchBlocker('patient', { driverTripBookingId: 'b2' }));
+  });
+});
+
+describe('account deletion', () => {
+  it('is blocked during an active request or trip', () => {
+    assert.match(accountDeletionBlocker({ patientActiveBookingId: 'b1' }) ?? '', /active ambulance request/);
+    assert.match(accountDeletionBlocker({ driverTripBookingId: 'b2' }) ?? '', /on a trip/);
+    assert.equal(accountDeletionBlocker({}), null);
   });
 });

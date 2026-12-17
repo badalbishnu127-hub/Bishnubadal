@@ -19,7 +19,8 @@ export type AuditAction =
   | 'driver.availability_changed'
   | 'user.suspended'
   | 'user.unsuspended'
-  | 'account.recovery_requested';
+  | 'account.recovery_requested'
+  | 'account.deleted';
 
 export interface AuditEntry {
   action: AuditAction;

@@ -2,6 +2,7 @@ import { getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
+import { getStorage } from 'firebase-admin/storage';
 
 if (getApps().length === 0) initializeApp();
 
@@ -10,6 +11,7 @@ export const db = getFirestore();
 db.settings({ ignoreUndefinedProperties: true });
 export const auth = getAuth();
 export const messaging = getMessaging();
+export const storage = () => getStorage().bucket();
 export { FieldValue, Timestamp };
 
 /** Region closest to Nepal that supports all products used. */

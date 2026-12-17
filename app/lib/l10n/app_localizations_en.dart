@@ -923,6 +923,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOutConfirm => 'Sign out of AMBULINK?';
 
   @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountConfirm => 'This permanently deletes your AmbuLink account, profile, emergency contacts and driver documents. Past trips are kept without your name and phone number. This cannot be undone.';
+
+  @override
+  String get accountDeleted => 'Your account has been deleted';
+
+  @override
   String get earningsToday => 'Today';
 
   @override

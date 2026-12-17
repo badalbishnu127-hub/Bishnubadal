@@ -922,6 +922,15 @@ class AppLocalizationsNe extends AppLocalizations {
   String get signOutConfirm => 'AMBULINK बाट साइन आउट गर्ने?';
 
   @override
+  String get deleteAccount => 'खाता मेटाउनुहोस्';
+
+  @override
+  String get deleteAccountConfirm => 'यसले तपाईंको AmbuLink खाता, प्रोफाइल, आपतकालीन सम्पर्क र चालक कागजात सधैंका लागि मेटाउँछ। पुराना यात्राहरू तपाईंको नाम र फोन नम्बर बिना राखिन्छन्। यो फिर्ता गर्न सकिँदैन।';
+
+  @override
+  String get accountDeleted => 'तपाईंको खाता मेटाइयो';
+
+  @override
   String get earningsToday => 'आज';
 
   @override

@@ -2,8 +2,8 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import * as v from '../domain/validation';
 import { audit } from '../lib/audit';
 import { callable, requireCtx } from '../lib/callable';
-import { APP_MODES, AppMode, modeSwitchBlocker } from '../domain/mode';
-import { col, db, Timestamp } from '../lib/firebase';
+import { accountDeletionBlocker, APP_MODES, AppMode, modeSwitchBlocker } from '../domain/mode';
+import { auth, col, db, storage, Timestamp } from '../lib/firebase';
 
 /**
  * Account recovery request for users who lost access to both their phone
@@ -106,3 +106,81 @@ export const switchMode = callable<unknown, unknown>('switchMode', async (raw, c
   }
   return { mode };
 });
+
+/**
+ * Deletes the signed-in user's account (Google Play requires in-app deletion).
+ * Profile, driver data, documents, contacts and notifications are removed.
+ * Past bookings stay for safety and legal records, with the person's name and
+ * phone number removed. Refused while a request or trip is still active.
+ */
+export const deleteAccount = callable<unknown, unknown>(
+  'deleteAccount',
+  async (_raw, c) => {
+    const ctx = requireCtx(c);
+    const uid = ctx.uid;
+    const userRef = col.users().doc(uid);
+    const locRef = col.driverLocations().doc(uid);
+    const patientRef = col.patients().doc(uid);
+
+    await db.runTransaction(async (tx) => {
+      const [loc, patient] = await Promise.all([tx.get(locRef), tx.get(patientRef)]);
+      const blocker = accountDeletionBlocker({
+        patientActiveBookingId: patient.exists ? patient.get('activeBookingId') ?? null : null,
+        driverTripBookingId: loc.exists ? loc.get('bookingId') ?? null : null,
+      });
+      if (blocker) throw new HttpsError('failed-precondition', blocker);
+      // Go offline at once so no new request can be offered while deleting.
+      if (loc.exists) tx.update(locRef, { online: false, available: false, updatedAt: Timestamp.now() });
+    });
+
+    const role = (await userRef.get()).get('role') ?? 'patient';
+
+    // Past bookings: keep the record, drop personal details.
+    const asPatient = await col.bookings().where('patientId', '==', uid).get();
+    for (let i = 0; i < asPatient.docs.length; i += 400) {
+      const batch = db.batch();
+      for (const d of asPatient.docs.slice(i, i + 400)) {
+        batch.update(d.ref, {
+          patientName: 'Deleted user',
+          patientPhone: null,
+          requesterName: null,
+          requesterPhone: null,
+          accountDeleted: true,
+        });
+      }
+      await batch.commit();
+    }
+
+    const notes = await col.notifications().where('userId', '==', uid).get();
+    for (let i = 0; i < notes.docs.length; i += 400) {
+      const batch = db.batch();
+      for (const d of notes.docs.slice(i, i + 400)) batch.delete(d.ref);
+      await batch.commit();
+    }
+
+    await db.recursiveDelete(userRef); // includes emergency_contacts
+    await Promise.all([
+      patientRef.delete(),
+      col.drivers().doc(uid).delete(),
+      col.ambulances().doc(uid).delete(),
+      locRef.delete(),
+    ]);
+
+    await Promise.all(
+      [`driver_documents/${uid}/`, `profile_photos/${uid}/`].map((prefix) =>
+        storage().deleteFiles({ prefix }).catch(() => undefined),
+      ),
+    );
+
+    await audit({
+      action: 'account.deleted',
+      actorId: uid,
+      actorRole: role === 'driver' ? 'driver' : 'patient',
+      targetId: uid,
+      details: { bookingsAnonymized: asPatient.size, notificationsDeleted: notes.size },
+    });
+    await auth.deleteUser(uid);
+    return { ok: true };
+  },
+  { checkSuspended: false, requirePhone: false },
+);

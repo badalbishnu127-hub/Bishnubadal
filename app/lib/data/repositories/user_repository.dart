@@ -81,6 +81,11 @@ class UserRepository {
     await _fn.call('switchMode', {'mode': mode.wire});
   }
 
+  /// Permanently deletes the signed-in account on the server (Play Store requirement).
+  Future<void> deleteAccount() async {
+    await _fn.call('deleteAccount', <String, dynamic>{});
+  }
+
   Future<void> updateProfile(String uid, {String? displayName, String? email, String? photoUrl}) async {
     await _user(uid).update({
       if (displayName != null) 'displayName': displayName.trim(),

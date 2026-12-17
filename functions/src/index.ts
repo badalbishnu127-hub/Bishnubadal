@@ -19,5 +19,5 @@ export {
   adminCancelBooking,
   adminGetStats,
 } from './callable/admin';
-export { requestAccountRecovery, switchMode } from './callable/account';
+export { deleteAccount, requestAccountRecovery, switchMode } from './callable/account';
 export { dispatchTimeout, dispatchSweeper, staleDriverSweeper } from './triggers';

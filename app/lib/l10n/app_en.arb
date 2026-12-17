@@ -453,5 +453,8 @@
   "patientMode": "Patient mode",
   "driverMode": "Driver mode",
   "yourNameTitle": "Welcome! What's your name?",
-  "modeSwitchHint": "You start in Patient mode. If you drive an ambulance, switch to Driver mode from the home screen any time and register with your licence and bluebook."
+  "modeSwitchHint": "You start in Patient mode. If you drive an ambulance, switch to Driver mode from the home screen any time and register with your licence and bluebook.",
+  "deleteAccount": "Delete account",
+  "deleteAccountConfirm": "This permanently deletes your AmbuLink account, profile, emergency contacts and driver documents. Past trips are kept without your name and phone number. This cannot be undone.",
+  "accountDeleted": "Your account has been deleted"
 }

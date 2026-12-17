@@ -23,3 +23,10 @@ export function modeSwitchBlocker(to: AppMode, s: ModeSwitchState): string | nul
   }
   return null;
 }
+
+/** Returns a user-facing reason the account cannot be deleted right now, or null. */
+export function accountDeletionBlocker(s: ModeSwitchState): string | null {
+  if (s.patientActiveBookingId) return 'You have an active ambulance request. Finish or cancel it before deleting your account.';
+  if (s.driverTripBookingId) return 'You are on a trip. Complete it before deleting your account.';
+  return null;
+}
