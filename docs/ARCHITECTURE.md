@@ -21,7 +21,7 @@ Clean-architecture layering with Riverpod:
 - `core/` – theme, enums mirroring server values, utilities (geohash, validators, formatters), shared widgets
 - `data/` – models, services (Firebase providers, functions client, location, push, geocoding), repositories
 - `features/` – screens and controllers per area: onboarding, auth, patient, driver, common
-- `routing/` – go_router with a pure, unit-tested `decideRedirect` (auth → phone-verified → profile → suspended → role)
+- `routing/` – go_router with a pure, unit-tested `decideRedirect` (auth → phone-verified → profile → suspended → role). New users start in Patient mode; the Patient/Driver mode switch on both home screens calls `switchMode`, which refuses while a request or trip is in progress and takes a driver offline when leaving Driver mode
 - `l10n/` – English and Nepali ARB files (≈280 strings)
 
 ## Roles and access
@@ -36,7 +36,7 @@ Clean-architecture layering with Riverpod:
 
 | Collection | Doc ID | Contents | Who reads |
 |---|---|---|---|
-| `users` | uid | phone, name, role, language, suspended, fcmTokens | self, admin |
+| `users` | uid | phone, name, role (= current mode: `patient` or `driver`; changed only by the `switchMode` function), language, suspended, fcmTokens | self, admin |
 | `users/{uid}/emergency_contacts` | auto | name, phone, relation (max 5) | self, admin |
 | `patients` | uid | blood group, medical notes, activeBookingId (server) | self, admin |
 | `drivers` | uid | profile, licence, document URLs, verificationStatus, rating, trip and cash totals | self, admin |

@@ -10,6 +10,8 @@
 - [x] Docs (setup/credentials, architecture, testing)
 - [x] Android APK builds (debug + release, R8) verified in the cloud container — unsigned-for-store (debug key) and without Firebase config until you add yours
 - [x] Accident vs medical case type, injured count, and third-party requests (family/friend or a bystander at the scene) — backend, app, admin
-- [ ] Flutter compile check of the accident/third-party change (no Flutter SDK in the cloud container when it was made)
+- [x] One account, two modes: Patient mode / Driver mode switch (`switchMode`), no role question at sign-up
+- [x] Driver registration: licence photo + valid (future) licence expiry, years of driving experience, bluebook photo + bluebook renewal date — all required; expired documents block submission and going online
+- [ ] Flutter compile check of the accident/third-party, mode-switch and driver-document changes (no Flutter SDK in the cloud container when it was made)
 - [ ] iOS build — requires macOS + Xcode
 - [ ] Real-device verification with production credentials (see docs/TESTING.md)

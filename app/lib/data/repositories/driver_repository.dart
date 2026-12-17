@@ -61,6 +61,7 @@ class DriverRepository {
     String? bluebookUrl,
     String? insuranceUrl,
     String? permitUrl,
+    DateTime? bluebookValidUntil,
   }) async {
     try {
       await _ambulance(uid).set({
@@ -72,6 +73,7 @@ class DriverRepository {
         'bluebookUrl': bluebookUrl,
         'insuranceUrl': insuranceUrl,
         'permitUrl': permitUrl,
+        if (bluebookValidUntil != null) 'bluebookValidUntil': Timestamp.fromDate(bluebookValidUntil),
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
     } catch (e) {

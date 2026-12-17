@@ -4,6 +4,7 @@ import { col, FieldValue } from './firebase';
 
 export type AuditAction =
   | 'booking.created'
+  | 'user.mode_switched'
   | 'booking.critical_created'
   | 'booking.accepted'
   | 'booking.rejected'

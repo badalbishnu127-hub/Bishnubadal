@@ -991,4 +991,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sawAccidentDesc => 'Call an ambulance for someone else, even a stranger';
+
+  @override
+  String get drivingExperience => 'Driving experience';
+
+  @override
+  String get experienceLt1 => 'Less than 1 year';
+
+  @override
+  String experienceYears(String range) {
+    return '$range years';
+  }
+
+  @override
+  String get licenceExpired => 'Your driving licence has expired. Renew it before registering.';
+
+  @override
+  String get bluebookValidUntil => 'Bluebook valid until (renewal date)';
+
+  @override
+  String get bluebookExpired => 'The ambulance bluebook has expired. Renew it before registering.';
+
+  @override
+  String get patientMode => 'Patient mode';
+
+  @override
+  String get driverMode => 'Driver mode';
+
+  @override
+  String get yourNameTitle => 'Welcome! What\'s your name?';
+
+  @override
+  String get modeSwitchHint => 'You start in Patient mode. If you drive an ambulance, switch to Driver mode from the home screen any time and register with your licence and bluebook.';
 }

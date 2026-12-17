@@ -39,6 +39,8 @@ class _DriverRegistrationScreenState extends ConsumerState<DriverRegistrationScr
   final _plate = TextEditingController();
   final _model = TextEditingController();
   DateTime? _licenceExpiry;
+  DateTime? _bluebookValidUntil;
+  DrivingExperience? _experience;
   AmbulanceType _type = AmbulanceType.basic;
   String? _serviceAreaId;
   String? _serviceAreaName;
@@ -69,6 +71,7 @@ class _DriverRegistrationScreenState extends ConsumerState<DriverRegistrationScr
     _ecPhone.text = d.emergencyContactPhone ?? '';
     _licence.text = d.licenseNumber ?? '';
     _licenceExpiry = d.licenseExpiry;
+    _experience = d.experience;
     _serviceAreaId = d.serviceAreaId;
     _serviceAreaName = d.serviceAreaName;
     _urls['photo'] = d.photoUrl;
@@ -81,6 +84,7 @@ class _DriverRegistrationScreenState extends ConsumerState<DriverRegistrationScr
       _urls['bluebook'] = a.bluebookUrl;
       _urls['insurance'] = a.insuranceUrl;
       _urls['permit'] = a.permitUrl;
+      _bluebookValidUntil = a.bluebookValidUntil;
     }
   }
 
@@ -134,14 +138,24 @@ class _DriverRegistrationScreenState extends ConsumerState<DriverRegistrationScr
               'emergencyContactPhone': Validators.normalizePhone(_ecPhone.text),
             }));
       case 1:
-        if (_licenceExpiry == null || _urls['license'] == null) {
-          showSnack(context, '${_licenceExpiry == null ? l.licenceExpiry : l.licencePhoto}: ${l.required}', error: true);
+        if (_licenceExpiry == null || _urls['license'] == null || _experience == null) {
+          final what = _licenceExpiry == null
+              ? l.licenceExpiry
+              : _urls['license'] == null
+                  ? l.licencePhoto
+                  : l.drivingExperience;
+          showSnack(context, '$what: ${l.required}', error: true);
+          return false;
+        }
+        if (!_licenceExpiry!.isAfter(DateTime.now())) {
+          showSnack(context, l.licenceExpired, error: true);
           return false;
         }
         return guarded(context, () => repo.saveDriverProfile(_uid, {
               'licenseNumber': _licence.text.trim().toUpperCase(),
               'licenseExpiry': _licenceExpiry,
               'licensePhotoUrl': _urls['license'],
+              'experience': _experience!.wire,
             }));
       case 2:
         for (final k in ['vehicle', 'bluebook', 'insurance']) {
@@ -149,6 +163,14 @@ class _DriverRegistrationScreenState extends ConsumerState<DriverRegistrationScr
             showSnack(context, '${_docLabel(l, k)}: ${l.required}', error: true);
             return false;
           }
+        }
+        if (_bluebookValidUntil == null) {
+          showSnack(context, '${l.bluebookValidUntil}: ${l.required}', error: true);
+          return false;
+        }
+        if (!_bluebookValidUntil!.isAfter(DateTime.now())) {
+          showSnack(context, l.bluebookExpired, error: true);
+          return false;
         }
         return guarded(context, () => repo.saveAmbulance(
               _uid,
@@ -159,6 +181,7 @@ class _DriverRegistrationScreenState extends ConsumerState<DriverRegistrationScr
               bluebookUrl: _urls['bluebook'],
               insuranceUrl: _urls['insurance'],
               permitUrl: _urls['permit'],
+              bluebookValidUntil: _bluebookValidUntil,
             ));
       case 3:
         if (_serviceAreaId == null) {
@@ -301,6 +324,25 @@ class _DriverRegistrationScreenState extends ConsumerState<DriverRegistrationScr
               ),
               const SizedBox(height: 10),
               _uploadTile('license'),
+              const SizedBox(height: 12),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(l.drivingExperience, style: const TextStyle(fontWeight: FontWeight.w700)),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final e in DrivingExperience.values)
+                    ChoiceChip(
+                      key: Key('experience-${e.wire}'),
+                      label: Text(e.label(l)),
+                      selected: _experience == e,
+                      onSelected: (_) => setState(() => _experience = e),
+                    ),
+                ],
+              ),
             ],
           ),
         ),
@@ -331,6 +373,27 @@ class _DriverRegistrationScreenState extends ConsumerState<DriverRegistrationScr
               const SizedBox(height: 12),
               _uploadTile('vehicle'),
               _uploadTile('bluebook'),
+              AppCard(
+                padding: EdgeInsets.zero,
+                onTap: () async {
+                  final now = DateTime.now();
+                  final d = await showDatePicker(
+                    context: context,
+                    firstDate: now,
+                    lastDate: DateTime(now.year + 10),
+                    initialDate: _bluebookValidUntil != null && _bluebookValidUntil!.isAfter(now)
+                        ? _bluebookValidUntil!
+                        : now.add(const Duration(days: 365)),
+                  );
+                  if (d != null) setState(() => _bluebookValidUntil = d);
+                },
+                child: ListTile(
+                  leading: const Icon(Icons.event_available),
+                  title: Text(l.bluebookValidUntil),
+                  subtitle: Text(Fmt.date(_bluebookValidUntil, locale: locale)),
+                ),
+              ),
+              const SizedBox(height: 10),
               _uploadTile('insurance'),
               _uploadTile('permit', optional: true),
             ],

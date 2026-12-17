@@ -3,7 +3,7 @@ import { doc } from 'firebase/firestore';
 import { call, db } from '../firebase';
 import { useDoc } from '../hooks';
 import { ActionButton, Badge, ErrorBox, Loading, Page } from '../ui';
-import { fmtDate, label, npr } from '../util';
+import { fmtDate, label, npr, toDate } from '../util';
 
 function DocLink({ name, url }: { name: string; url?: string | null }) {
   if (!url) return <li className="missing">{name}: not uploaded</li>;
@@ -72,7 +72,8 @@ export default function DriverDetail() {
             <dt>Phone</dt><dd>{d.phone}</dd>
             <dt>Email</dt><dd>{user.doc?.email || '—'}</dd>
             <dt>Licence no.</dt><dd>{d.licenseNumber || '—'}</dd>
-            <dt>Licence expiry</dt><dd>{fmtDate(d.licenseExpiry)}</dd>
+            <dt>Licence expiry</dt><dd>{fmtDate(d.licenseExpiry)} <ExpiryFlag v={d.licenseExpiry} /></dd>
+            <dt>Driving experience</dt><dd>{EXPERIENCE[d.experience] ?? '—'}</dd>
             <dt>Service area</dt><dd>{d.serviceAreaName || '—'}</dd>
             <dt>Emergency contact</dt><dd>{d.emergencyContactName ? `${d.emergencyContactName} (${d.emergencyContactPhone})` : '—'}</dd>
             <dt>Submitted</dt><dd>{fmtDate(d.submittedAt)}</dd>
@@ -89,6 +90,7 @@ export default function DriverDetail() {
               <dt>Registration</dt><dd>{a.registrationNumber}</dd>
               <dt>Type</dt><dd>{label(a.type)}</dd>
               <dt>Model</dt><dd>{a.model || '—'}</dd>
+              <dt>Bluebook valid until</dt><dd>{fmtDate(a.bluebookValidUntil)} <ExpiryFlag v={a.bluebookValidUntil} /></dd>
             </dl>
           ) : (
             <p className="muted">No ambulance registered.</p>
@@ -109,4 +111,19 @@ export default function DriverDetail() {
       </div>
     </Page>
   );
+}
+
+const EXPERIENCE: Record<string, string> = {
+  lt1: 'Less than 1 year',
+  '1-2': '1–2 years',
+  '3-5': '3–5 years',
+  '6-10': '6–10 years',
+  '10+': '10+ years',
+};
+
+/** Red "expired" tag when a document date is in the past. */
+function ExpiryFlag({ v }: { v: unknown }) {
+  const d = toDate(v);
+  if (!d || d.getTime() > Date.now()) return null;
+  return <Badge value="expired" tone="red" />;
 }

@@ -436,5 +436,22 @@
   },
   "requesterLabel": "Requester",
   "sawAccident": "Saw an accident?",
-  "sawAccidentDesc": "Call an ambulance for someone else, even a stranger"
+  "sawAccidentDesc": "Call an ambulance for someone else, even a stranger",
+  "drivingExperience": "Driving experience",
+  "experienceLt1": "Less than 1 year",
+  "experienceYears": "{range} years",
+  "@experienceYears": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "licenceExpired": "Your driving licence has expired. Renew it before registering.",
+  "bluebookValidUntil": "Bluebook valid until (renewal date)",
+  "bluebookExpired": "The ambulance bluebook has expired. Renew it before registering.",
+  "patientMode": "Patient mode",
+  "driverMode": "Driver mode",
+  "yourNameTitle": "Welcome! What's your name?",
+  "modeSwitchHint": "You start in Patient mode. If you drive an ambulance, switch to Driver mode from the home screen any time and register with your licence and bluebook."
 }

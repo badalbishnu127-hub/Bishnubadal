@@ -86,6 +86,7 @@ class DriverProfile {
     this.photoUrl,
     this.licenseNumber,
     this.licenseExpiry,
+    this.experience,
     this.licensePhotoUrl,
     this.serviceAreaId,
     this.serviceAreaName,
@@ -106,6 +107,7 @@ class DriverProfile {
   final String? photoUrl;
   final String? licenseNumber;
   final DateTime? licenseExpiry;
+  final DrivingExperience? experience;
   final String? licensePhotoUrl;
   final String? serviceAreaId;
   final String? serviceAreaName;
@@ -126,6 +128,7 @@ class DriverProfile {
         photoUrl: _s(m['photoUrl']),
         licenseNumber: _s(m['licenseNumber']),
         licenseExpiry: _ts(m['licenseExpiry']),
+        experience: DrivingExperience.fromWire(_s(m['experience'])),
         licensePhotoUrl: _s(m['licensePhotoUrl']),
         serviceAreaId: _s(m['serviceAreaId']),
         serviceAreaName: _s(m['serviceAreaName']),
@@ -150,6 +153,7 @@ class Ambulance {
     this.bluebookUrl,
     this.insuranceUrl,
     this.permitUrl,
+    this.bluebookValidUntil,
   });
 
   final String driverId;
@@ -160,6 +164,7 @@ class Ambulance {
   final String? bluebookUrl;
   final String? insuranceUrl;
   final String? permitUrl;
+  final DateTime? bluebookValidUntil;
 
   factory Ambulance.fromMap(String id, Map<String, dynamic> m) => Ambulance(
         driverId: id,
@@ -170,6 +175,7 @@ class Ambulance {
         bluebookUrl: _s(m['bluebookUrl']),
         insuranceUrl: _s(m['insuranceUrl']),
         permitUrl: _s(m['permitUrl']),
+        bluebookValidUntil: _ts(m['bluebookValidUntil']),
       );
 }
 

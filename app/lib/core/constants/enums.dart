@@ -161,6 +161,33 @@ enum RequesterRelation {
       };
 }
 
+/// Years of driving experience, as ranges. Mirrors DRIVING_EXPERIENCE in functions.
+enum DrivingExperience {
+  lt1('lt1'),
+  y1to2('1-2'),
+  y3to5('3-5'),
+  y6to10('6-10'),
+  y10plus('10+');
+
+  const DrivingExperience(this.wire);
+  final String wire;
+
+  static DrivingExperience? fromWire(String? v) {
+    for (final e in DrivingExperience.values) {
+      if (e.wire == v) return e;
+    }
+    return null;
+  }
+
+  String label(AppLocalizations l) => switch (this) {
+        lt1 => l.experienceLt1,
+        y1to2 => l.experienceYears('1–2'),
+        y3to5 => l.experienceYears('3–5'),
+        y6to10 => l.experienceYears('6–10'),
+        y10plus => l.experienceYears('10+'),
+      };
+}
+
 enum AmbulanceType {
   any('any'),
   basic('basic'),

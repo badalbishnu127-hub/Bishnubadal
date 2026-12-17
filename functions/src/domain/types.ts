@@ -58,6 +58,16 @@ export type RequesterRelation = (typeof REQUESTER_RELATIONS)[number];
 
 export const MAX_INJURED = 20;
 
+/** Driving experience ranges a driver picks during registration. */
+export const DRIVING_EXPERIENCE = ['lt1', '1-2', '3-5', '6-10', '10+'] as const;
+
+/** True when a stored expiry/renewal date is still in the future. */
+export function isStillValid(date: { toMillis(): number } | Date | null | undefined, now = Date.now()): boolean {
+  if (!date) return false;
+  const ms = date instanceof Date ? date.getTime() : date.toMillis();
+  return ms > now;
+}
+
 /**
  * Dispatch priority (lower = sooner). Accidents of the same condition are
  * served just ahead of medical cases, without jumping a more severe condition.

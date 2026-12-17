@@ -4,8 +4,9 @@ import { DISPATCH_POLICIES, DriverCandidate, radiusForRound, searchExpired, sele
 import { DEFAULT_TARIFFS, estimateFare, mergeTariffs } from '../../src/domain/fare';
 import { approxEtaMinutes, coarsen, haversineKm, isValidLatLng } from '../../src/domain/geo';
 import { canDriverTransition, canDriverWithdraw, canPatientCancel, isActive } from '../../src/domain/status';
+import { modeSwitchBlocker } from '../../src/domain/mode';
 import * as v from '../../src/domain/validation';
-import { bookingPriority } from '../../src/domain/types';
+import { bookingPriority, DRIVING_EXPERIENCE, isStillValid } from '../../src/domain/types';
 
 const KATHMANDU = { lat: 27.7172, lng: 85.324 };
 const POKHARA = { lat: 28.2096, lng: 83.9856 };
@@ -202,5 +203,30 @@ describe('accident and third-party requests', () => {
     // never ahead of a more severe condition
     assert.ok(bookingPriority('critical', 'medical') < bookingPriority('medium', 'accident'));
     assert.ok(bookingPriority('medium', 'medical') < bookingPriority('normal', 'accident'));
+  });
+});
+
+describe('driver document validity', () => {
+  it('treats only future dates as valid', () => {
+    const now = Date.UTC(2026, 11, 17);
+    assert.equal(isStillValid(new Date(Date.UTC(2027, 0, 1)), now), true);
+    assert.equal(isStillValid(new Date(Date.UTC(2026, 0, 1)), now), false);
+    assert.equal(isStillValid({ toMillis: () => now + 1000 }, now), true);
+    assert.equal(isStillValid(null, now), false);
+    assert.equal(isStillValid(undefined, now), false);
+  });
+  it('lists the experience ranges the app offers', () => {
+    assert.deepEqual([...DRIVING_EXPERIENCE], ['lt1', '1-2', '3-5', '6-10', '10+']);
+  });
+});
+
+describe('patient / driver mode switch', () => {
+  it('allows switching when nothing is in progress', () => {
+    assert.equal(modeSwitchBlocker('driver', {}), null);
+    assert.equal(modeSwitchBlocker('patient', { driverTripBookingId: null }), null);
+  });
+  it('blocks leaving a request or a trip half-way', () => {
+    assert.ok(modeSwitchBlocker('driver', { patientActiveBookingId: 'b1' }));
+    assert.ok(modeSwitchBlocker('patient', { driverTripBookingId: 'b2' }));
   });
 });

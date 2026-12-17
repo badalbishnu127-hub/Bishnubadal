@@ -1906,6 +1906,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Call an ambulance for someone else, even a stranger'**
   String get sawAccidentDesc;
+
+  /// No description provided for @drivingExperience.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving experience'**
+  String get drivingExperience;
+
+  /// No description provided for @experienceLt1.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than 1 year'**
+  String get experienceLt1;
+
+  /// No description provided for @experienceYears.
+  ///
+  /// In en, this message translates to:
+  /// **'{range} years'**
+  String experienceYears(String range);
+
+  /// No description provided for @licenceExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your driving licence has expired. Renew it before registering.'**
+  String get licenceExpired;
+
+  /// No description provided for @bluebookValidUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluebook valid until (renewal date)'**
+  String get bluebookValidUntil;
+
+  /// No description provided for @bluebookExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The ambulance bluebook has expired. Renew it before registering.'**
+  String get bluebookExpired;
+
+  /// No description provided for @patientMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient mode'**
+  String get patientMode;
+
+  /// No description provided for @driverMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver mode'**
+  String get driverMode;
+
+  /// No description provided for @yourNameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome! What's your name?'**
+  String get yourNameTitle;
+
+  /// No description provided for @modeSwitchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You start in Patient mode. If you drive an ambulance, switch to Driver mode from the home screen any time and register with your licence and bluebook.'**
+  String get modeSwitchHint;
 }
 
 class _AppLocalizationsDelegate

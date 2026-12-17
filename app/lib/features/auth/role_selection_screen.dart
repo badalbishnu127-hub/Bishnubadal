@@ -19,7 +19,8 @@ class RoleSelectionScreen extends ConsumerStatefulWidget {
 }
 
 class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
-  UserRole? _role;
+  // Everyone starts in Patient mode; Driver mode is one tap away on the home screen.
+  final UserRole _role = UserRole.patient;
   final _name = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
@@ -36,57 +37,15 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
   }
 
   Future<void> _continue() async {
-    if (_role == null || !_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) return;
     final user = ref.read(authUserProvider).value;
     if (user == null) return;
-    await guarded(context, () => ref.read(userRepositoryProvider).chooseRole(user, _role!, displayName: _name.text));
+    await guarded(context, () => ref.read(userRepositoryProvider).chooseRole(user, _role, displayName: _name.text));
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    Widget option(UserRole role, IconData icon, String title, String desc) {
-      final selected = _role == role;
-      return InkWell(
-        key: Key('role-${role.wire}'),
-        borderRadius: BorderRadius.circular(18),
-        onTap: () => setState(() => _role = role),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.redSoft : Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: selected ? AppColors.red : AppColors.border, width: selected ? 2 : 1),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.red : AppColors.background,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(icon, color: selected ? Colors.white : AppColors.navy, size: 28),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                    const SizedBox(height: 4),
-                    Text(desc, style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
     return Scaffold(
       appBar: AppBar(
         title: const AmbulinkWordmark(size: 20),
@@ -98,7 +57,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Text(l.chooseRoleTitle, style: Theme.of(context).textTheme.headlineSmall),
+              Text(l.yourNameTitle, style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 20),
               TextFormField(
                 controller: _name,
@@ -107,16 +66,12 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
                 validator: (v) => Validators.requiredText(v, min: 2, max: 80, message: l.required),
               ),
               const SizedBox(height: 20),
-              option(UserRole.patient, Icons.personal_injury_outlined, l.rolePatient, l.rolePatientDesc),
-              const SizedBox(height: 12),
-              option(UserRole.driver, Icons.airport_shuttle, l.roleDriver, l.roleDriverDesc),
-              const SizedBox(height: 16),
-              Text(l.roleIsPermanent, style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+              Text(l.modeSwitchHint, style: const TextStyle(color: AppColors.textMuted)),
               const SizedBox(height: 20),
               BusyButton(
                 key: const Key('role-continue'),
                 label: l.continueLabel,
-                onPressed: _role == null ? null : _continue,
+                onPressed: _continue,
               ),
             ],
           ),

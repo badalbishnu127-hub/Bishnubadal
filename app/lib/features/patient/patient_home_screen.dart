@@ -3,9 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/config/app_config.dart';
+import '../../core/constants/enums.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/actions.dart';
 import '../../core/widgets/brand.dart';
+import '../../core/widgets/booking_widgets.dart';
 import '../../core/widgets/common.dart';
 import '../../data/models/models.dart';
 import '../../routing/app_router.dart';
@@ -36,6 +38,8 @@ class PatientHomeScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
+          const ModeSwitch(current: UserRole.patient),
+          const SizedBox(height: 14),
           Text(
             l.hello(user?.firstName.isNotEmpty == true ? user!.firstName : '👋'),
             style: Theme.of(context).textTheme.headlineSmall,

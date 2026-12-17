@@ -143,14 +143,21 @@ service cloud.firestore {
              in ['unsubmitted', 'rejected'];
     }
 
+    // Years of driving experience as a range (see DRIVING_EXPERIENCE in functions).
+    function validExperience() {
+      return !('experience' in request.resource.data)
+        || request.resource.data.experience in ['lt1', '1-2', '3-5', '6-10', '10+'];
+    }
+
     match /drivers/{uid} {
       allow read: if isSelf(uid) || isAdmin();
 
       allow create: if isSelf(uid) && activeUser()
         && onlyKeys(['uid', 'fullName', 'phone', 'photoUrl', 'licenseNumber', 'licenseExpiry',
-                     'licensePhotoUrl', 'serviceAreaId', 'serviceAreaName',
+                     'licensePhotoUrl', 'experience', 'serviceAreaId', 'serviceAreaName',
                      'emergencyContactName', 'emergencyContactPhone',
                      'verificationStatus', 'createdAt', 'updatedAt'])
+        && validExperience()
         && request.resource.data.uid == uid
         && request.resource.data.phone == request.auth.token.phone_number
         && request.resource.data.verificationStatus == 'unsubmitted'
@@ -162,14 +169,15 @@ service cloud.firestore {
         && (
           (resource.data.verificationStatus in ['unsubmitted', 'rejected']
             && changedOnly(['fullName', 'photoUrl', 'licenseNumber', 'licenseExpiry',
-                            'licensePhotoUrl', 'serviceAreaId', 'serviceAreaName',
+                            'licensePhotoUrl', 'experience', 'serviceAreaId', 'serviceAreaName',
                             'emergencyContactName', 'emergencyContactPhone', 'updatedAt']))
           || changedOnly(['photoUrl', 'emergencyContactName', 'emergencyContactPhone', 'updatedAt'])
         )
         && optionalShortString('fullName', 80)
         && optionalShortString('licenseNumber', 40)
         && optionalShortString('emergencyContactName', 80)
-        && optionalShortString('emergencyContactPhone', 16);
+        && optionalShortString('emergencyContactPhone', 16)
+        && validExperience();
 
       allow delete: if false;
     }
@@ -181,8 +189,10 @@ service cloud.firestore {
         && driverEditable(uid)
         && request.resource.data.keys().hasOnly([
              'driverId', 'registrationNumber', 'type', 'model', 'vehiclePhotoUrl',
-             'bluebookUrl', 'insuranceUrl', 'permitUrl', 'equipment',
+             'bluebookUrl', 'bluebookValidUntil', 'insuranceUrl', 'permitUrl', 'equipment',
              'createdAt', 'updatedAt'])
+        && (!('bluebookValidUntil' in request.resource.data)
+            || request.resource.data.bluebookValidUntil is timestamp)
         && request.resource.data.driverId == uid
         && isShortString(request.resource.data.registrationNumber, 30)
         && request.resource.data.type in ['basic', 'advanced', 'icu', 'mortuary', 'neonatal'];

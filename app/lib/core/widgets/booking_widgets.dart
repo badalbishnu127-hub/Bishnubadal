@@ -1,6 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/models.dart';
+import '../../data/repositories/user_repository.dart';
 import '../config/app_config.dart';
 import '../constants/enums.dart';
 import '../theme/app_colors.dart';
@@ -478,6 +480,84 @@ class BookingListTile extends StatelessWidget {
               place: booking.destination,
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Patient mode ⇄ Driver mode switch shown at the top of both home screens.
+class ModeSwitch extends ConsumerStatefulWidget {
+  const ModeSwitch({super.key, required this.current});
+  final UserRole current;
+
+  @override
+  ConsumerState<ModeSwitch> createState() => _ModeSwitchState();
+}
+
+class _ModeSwitchState extends ConsumerState<ModeSwitch> {
+  bool _busy = false;
+
+  Future<void> _switch(UserRole to) async {
+    if (to == widget.current || _busy) return;
+    setState(() => _busy = true);
+    // The router moves to the right home screen as soon as the profile's role changes.
+    await guarded(context, () => ref.read(userRepositoryProvider).switchMode(to));
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    Widget seg(UserRole r, IconData icon, String text) {
+      final on = r == widget.current;
+      return Expanded(
+        child: Semantics(
+          selected: on,
+          button: true,
+          label: text,
+          child: InkWell(
+            key: Key('mode-${r.wire}'),
+            borderRadius: BorderRadius.circular(999),
+            onTap: _busy ? null : () => _switch(r),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                color: on ? AppColors.red : Colors.transparent,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 18, color: on ? Colors.white : AppColors.navy),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      text,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: FontWeight.w700, color: on ? Colors.white : AppColors.navy),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          seg(UserRole.patient, Icons.personal_injury_outlined, l.patientMode),
+          seg(UserRole.driver, Icons.airport_shuttle, l.driverMode),
         ],
       ),
     );

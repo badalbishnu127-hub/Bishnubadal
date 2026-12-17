@@ -76,6 +76,11 @@ class UserRepository {
     }
   }
 
+  /// Switches between Patient mode and Driver mode on the same account (server-side).
+  Future<void> switchMode(UserRole mode) async {
+    await _fn.call('switchMode', {'mode': mode.wire});
+  }
+
   Future<void> updateProfile(String uid, {String? displayName, String? email, String? photoUrl}) async {
     await _user(uid).update({
       if (displayName != null) 'displayName': displayName.trim(),

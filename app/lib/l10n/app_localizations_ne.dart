@@ -990,4 +990,36 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get sawAccidentDesc => 'अरूका लागि, नचिनेको व्यक्तिका लागि पनि एम्बुलेन्स बोलाउनुहोस्';
+
+  @override
+  String get drivingExperience => 'सवारी चलाएको अनुभव';
+
+  @override
+  String get experienceLt1 => '१ वर्षभन्दा कम';
+
+  @override
+  String experienceYears(String range) {
+    return '$range वर्ष';
+  }
+
+  @override
+  String get licenceExpired => 'तपाईंको सवारी चालक अनुमतिपत्रको म्याद सकिएको छ। दर्ता गर्नुअघि नवीकरण गर्नुहोस्।';
+
+  @override
+  String get bluebookValidUntil => 'ब्लुबुक मान्य मिति (नवीकरण मिति)';
+
+  @override
+  String get bluebookExpired => 'एम्बुलेन्सको ब्लुबुकको म्याद सकिएको छ। दर्ता गर्नुअघि नवीकरण गर्नुहोस्।';
+
+  @override
+  String get patientMode => 'बिरामी मोड';
+
+  @override
+  String get driverMode => 'चालक मोड';
+
+  @override
+  String get yourNameTitle => 'स्वागत छ! तपाईंको नाम के हो?';
+
+  @override
+  String get modeSwitchHint => 'तपाईं बिरामी मोडबाट सुरु गर्नुहुन्छ। एम्बुलेन्स चलाउनुहुन्छ भने होम स्क्रिनबाट जुनसुकै बेला चालक मोडमा जानुहोस् र लाइसेन्स तथा ब्लुबुकसहित दर्ता गर्नुहोस्।';
 }

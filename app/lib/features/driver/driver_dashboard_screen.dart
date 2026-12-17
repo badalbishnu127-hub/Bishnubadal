@@ -115,6 +115,8 @@ class _DriverDashboardScreenState extends ConsumerState<DriverDashboardScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
+            const ModeSwitch(current: UserRole.driver),
+            const SizedBox(height: 14),
             Text(l.hello(driver?.fullName.split(' ').first ?? ''), style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 14),
             _VerificationBanner(driver: driver),

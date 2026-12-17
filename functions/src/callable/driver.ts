@@ -1,7 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { geohashForLocation } from 'geofire-common';
 import { canDriverTransition, canDriverWithdraw, timestampFieldFor } from '../domain/status';
-import { BookingStatus } from '../domain/types';
+import { BookingStatus, DRIVING_EXPERIENCE, isStillValid } from '../domain/types';
 import * as v from '../domain/validation';
 import { audit } from '../lib/audit';
 import { AuthedContext, callable, requireCtx } from '../lib/callable';
@@ -36,6 +36,15 @@ export const setDriverAvailability = callable<unknown, unknown>('setDriverAvaila
     const pos = v.place({ lat: data.lat, lng: data.lng, address: '' }, 'location');
     const amb = await col.ambulances().doc(ctx.uid).get();
     if (!amb.exists) throw new HttpsError('failed-precondition', 'Register your ambulance first.');
+    // Documents must still be valid every time a driver goes online, not only at approval.
+    const licence = driver.get('licenseExpiry');
+    const bluebook = amb.get('bluebookValidUntil');
+    if (licence && !isStillValid(licence)) {
+      throw new HttpsError('failed-precondition', 'Your driving licence has expired. Renew it and contact AMBULINK support.');
+    }
+    if (bluebook && !isStillValid(bluebook)) {
+      throw new HttpsError('failed-precondition', 'Your ambulance bluebook has expired. Renew it and contact AMBULINK support.');
+    }
     await db.runTransaction(async (tx) => {
       const loc = await tx.get(locRef);
       const bookingId = loc.exists ? loc.get('bookingId') ?? null : null;
@@ -94,6 +103,7 @@ export const submitDriverVerification = callable<unknown, unknown>('submitDriver
     need(d.get('licenseNumber'), 'driving licence number');
     need(d.get('licenseExpiry'), 'licence expiry');
     need(d.get('licensePhotoUrl'), 'licence photo');
+    need((DRIVING_EXPERIENCE as readonly string[]).includes(d.get('experience')), 'driving experience');
     need(d.get('serviceAreaId'), 'service area');
     need(d.get('emergencyContactName') && d.get('emergencyContactPhone'), 'emergency contact');
     need(a.exists, 'ambulance details');
@@ -102,10 +112,17 @@ export const submitDriverVerification = callable<unknown, unknown>('submitDriver
       need(a.get('type'), 'ambulance type');
       need(a.get('vehiclePhotoUrl'), 'vehicle photo');
       need(a.get('bluebookUrl'), 'bluebook (vehicle registration certificate)');
+      need(a.get('bluebookValidUntil'), 'bluebook renewal date');
       need(a.get('insuranceUrl'), 'insurance document');
     }
     if (missing.length) {
       throw new HttpsError('failed-precondition', `Missing: ${missing.join(', ')}.`, { missing });
+    }
+    const expired: string[] = [];
+    if (!isStillValid(d.get('licenseExpiry'))) expired.push('driving licence');
+    if (!isStillValid(a.get('bluebookValidUntil'))) expired.push('bluebook');
+    if (expired.length) {
+      throw new HttpsError('failed-precondition', `Expired: ${expired.join(', ')}. Renew before submitting.`, { expired });
     }
     tx.update(driverRef, {
       verificationStatus: 'pending',
