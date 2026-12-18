@@ -11,3 +11,8 @@ app/.dart_tool/
 app/build/
 app/.flutter-plugins*
 app/pubspec.lock
+app/assets/models/yamnet.tflite
+app/assets/models/yamnet_labels.txt
+app/android/
+app/ios/
+build/
