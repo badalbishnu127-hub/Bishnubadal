@@ -20,7 +20,7 @@ class AppConfig {
 
   /// Operator support contact shown in the app. Empty hides the option.
   static const supportPhone = String.fromEnvironment('SUPPORT_PHONE');
-  static const supportEmail = String.fromEnvironment('SUPPORT_EMAIL');
+  static const supportEmail = String.fromEnvironment('SUPPORT_EMAIL', defaultValue: 'hiboshobdl@gmail.com');
 
   /// Web client ID (OAuth) required by google_sign_in on Android to obtain an
   /// ID token for Firebase. From Firebase console > Authentication > Google.

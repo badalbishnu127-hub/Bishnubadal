@@ -106,7 +106,7 @@ Build-time options (`--dart-define`):
 | Name | Default | Purpose |
 |------|---------|---------|
 | `GOOGLE_SERVER_CLIENT_ID` | — | OAuth **Web** client ID; required for Google sign-in on Android |
-| `SUPPORT_PHONE`, `SUPPORT_EMAIL` | — | shown on the Help screen |
+| `SUPPORT_PHONE`, `SUPPORT_EMAIL` | — / hiboshobdl@gmail.com | shown on the Help screen |
 | `FUNCTIONS_REGION` | `asia-south1` | must match the deployed functions |
 | `USE_EMULATORS`, `EMULATOR_HOST` | `false`, `10.0.2.2` | local development against emulators |
 
