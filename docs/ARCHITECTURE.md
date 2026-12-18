@@ -60,7 +60,7 @@ A scream or loud noise alone is capped at MEDIUM. Thresholds live in `risk.py` /
 
 | Wanted | Limit | GPVC MVP does |
 |---|---|---|
-| Always-on background listening | iOS forbids it; Android needs a foreground service + visible notification | Listens while the app is open (Phase 2: Android foreground service) |
+| Always-on background listening | Android needs a foreground service + visible notification; iOS only continues audio that started in the foreground | Android foreground service; iOS audio background mode (restart needs the app opened once) |
 | Send SMS silently | iOS never allows; Play Store only for default SMS apps | Server sends SMS (Sparrow); offline opens SMS app pre-filled, one tap |
 | Place a call automatically | Both OSes require a user tap | Opens the dialer for the first contact (setting) |
 | Auto-call police | Spec forbids acting on uncertain AI | Never; police/1145 buttons for the user and contacts |

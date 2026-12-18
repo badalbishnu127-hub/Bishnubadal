@@ -1,6 +1,6 @@
 # GPVC — Girls Protection Voice Command
 
-**YOUR VOICE. YOUR SAFETY. YOUR POWER.** · Phase 1 (MVP)
+**YOUR VOICE. YOUR SAFETY. YOUR POWER.** · Phase 2 · Android + iOS
 
 ```
 gpvc/
@@ -26,7 +26,7 @@ gpvc/
 │   ├── app/ main, config, models, risk, emergency, notifier, policies, store, auth, firebase
 │   ├── app/routes/ user.py, responder.py, admin.py
 │   ├── app/static/index.html          admin dashboard
-│   ├── tests/test_api.py              28 tests
+│   ├── tests/test_api.py              33 tests
 │   ├── Dockerfile, requirements.txt, .env.example
 ├── firebase/firestore.rules
 ├── scripts/setup_platforms.py         creates android/ios + permissions
@@ -49,6 +49,26 @@ gpvc/
 * Welfare: verified helplines (100, 1145, 1098, 104, 102, 103, 101) with sources, legal aid,
   OCMC, counselling, safe travel, rights.
 * Admin dashboard: KPIs, alerts (metadata only), false-positive rate, orgs, health, audit log.
+
+## Phase 2 (added)
+
+* **Guardian mode** — she invites a trusted contact from the Contacts screen; GPVC sends that
+  person a 6-letter code by SMS. The guardian installs GPVC, opens *Guardian* and enters the code.
+  From then on the guardian gets a push notification (plus SMS) with live location, battery, an
+  "I'm responding" button and Police/1145 buttons. Codes are single-use and expire in 48 h; only
+  invited people can see her alerts; she can unlink any time.
+* **On-device audio AI** — Google's YAMNet model (free, Apache-2.0, 521 sound classes) runs on the
+  phone through `flutter_litert`. Screaming / shouting / crying → private "Are you OK?" check-in;
+  it then hands the microphone to the speech recogniser for 12 s to catch "help" or threats, and the
+  risk engine combines both. No audio is ever saved or uploaded.
+* **Background protection** — Android: a native foreground service (microphone + location) with a
+  visible "GPVC protection is on" notification. iOS: `audio`, `location` and `remote-notification`
+  background modes, so listening and location continue with the screen off once started.
+* **Builds for both platforms on every push** — `ci.yml` builds the Android APK and compiles the iOS
+  app (unsigned) on macOS.
+* **One-step cloud setup** — `deploy.yml` + `scripts/deploy.sh` create the Firebase apps, turn on
+  sign-in, create Firestore, publish the rules, deploy the backend to Cloud Run, generate the admin
+  dashboard config, and build an Android APK and iOS app already connected to your server.
 
 ## Run it
 
@@ -95,11 +115,17 @@ Set repository secret `GPVC_API` to your backend URL.
   `GPVC_SMS_PROVIDER=console`; the phone's own SMS app is the fallback.
 * Apple Developer account (USD 99/year) is needed to put the app on iPhones; Google Play is a one-time USD 25.
 
-## Phase 2 (next)
-1. On-device audio AI: YAMNet TensorFlow Lite model for scream/distress classes (free).
-2. Android foreground service for background listening (with visible notification).
-3. Guardian mode: contacts with GPVC get FCM push + live map in-app.
-4. Nepali speech model check per device; offline keyword spotting (Vosk, free).
-5. Real-device test matrix: battery drain, GPS loss, airplane mode, permission denial.
+## Automatic deploy (recommended)
+1. Firebase console → create project → upgrade to Blaze (pay-as-you-go; needed by Cloud Run,
+   free tier still applies).
+2. Google Cloud console → IAM → Service accounts → create one with role **Owner** → Keys → JSON.
+3. GitHub repo → Settings → Secrets → Actions → `GCP_SA_KEY` = the JSON (optional `SPARROW_TOKEN`).
+4. Actions → "GPVC Deploy" → Run workflow. Download `gpvc-apk` when it finishes.
+5. iPhone: needs an Apple Developer account (USD 99/yr), a Mac with Xcode for signing, and an APNs
+   key uploaded to Firebase (Project settings → Cloud Messaging) for guardian push on iPhone.
+
+## Still to test on real phones
+Battery drain over a day, GPS loss, airplane mode, permission denial, background listening on
+specific Android brands (Xiaomi/Samsung battery savers), and Nepali speech recognition per device.
 
 See `docs/ARCHITECTURE.md` for the design, privacy rules and OS limits.
