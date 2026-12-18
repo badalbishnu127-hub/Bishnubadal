@@ -61,11 +61,11 @@ class LocationService {
           timeLimit: Duration(seconds: 8),
         ),
       );
-      return _fix(p);
+      return await _fix(p);
     } catch (_) {
       try {
         final p = await Geolocator.getLastKnownPosition();
-        if (p != null) return _fix(p);
+        if (p != null) return await _fix(p);
       } catch (_) {}
       return last;
     }
