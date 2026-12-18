@@ -65,7 +65,7 @@ def patch_android():
             t = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 23", t)
             t = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 23", t)
             g.write_text(t)
-    # Older plugins (tflite_flutter) compile Java 1.8 next to Kotlin 17.
+    # Some plugins compile Java 1.8 next to Kotlin 17.
     props = APP / "android/gradle.properties"
     if props.exists():
         t = props.read_text()
