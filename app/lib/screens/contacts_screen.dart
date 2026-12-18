@@ -115,12 +115,29 @@ class ContactsScreen extends StatelessWidget {
                             child: Text('${c.priority}'),
                           ),
                           title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                          subtitle: Text('${c.phone} · ${c.relation}'),
+                          subtitle: Text('${c.phone} · ${c.relation}'
+                              '${state.linkedContactIds.contains(c.id) ? ' · ✓ ${s.t('linked')}' : ''}'),
                           onTap: () => _edit(context, c),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.delete_outline),
-                            tooltip: s.t('delete'),
-                            onPressed: () => state.removeContact(c.id),
+                          trailing: PopupMenuButton<String>(
+                            onSelected: (v) async {
+                              if (v == 'delete') {
+                                await state.removeContact(c.id);
+                              } else if (v == 'invite') {
+                                final code = await state.inviteGuardian(c);
+                                if (code == null && context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(s.t('invite_failed'))));
+                                }
+                              }
+                            },
+                            itemBuilder: (_) => [
+                              PopupMenuItem(
+                                value: 'invite',
+                                enabled: state.api.configured,
+                                child: Text(s.t('invite_guardian')),
+                              ),
+                              PopupMenuItem(value: 'delete', child: Text(s.t('delete'))),
+                            ],
                           ),
                         ),
                       ))

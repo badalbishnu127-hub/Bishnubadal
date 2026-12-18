@@ -114,6 +114,7 @@ class AlertRecord {
 
 class AppSettings {
   String language; // 'ne' | 'en'
+  String myName; // shown to guardians
   String? customPhrase;
   String? safePin; // cancels / resolves an alert
   String? duressPin; // looks like a cancel, but keeps the alert running
@@ -126,6 +127,7 @@ class AppSettings {
 
   AppSettings({
     this.language = 'ne',
+    this.myName = '',
     this.customPhrase,
     this.safePin,
     this.duressPin,
@@ -139,6 +141,7 @@ class AppSettings {
 
   Map<String, dynamic> toJson() => {
         'language': language,
+        'myName': myName,
         'customPhrase': customPhrase,
         'safePin': safePin,
         'duressPin': duressPin,
@@ -152,6 +155,7 @@ class AppSettings {
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
         language: j['language'] as String? ?? 'ne',
+        myName: j['myName'] as String? ?? '',
         customPhrase: j['customPhrase'] as String?,
         safePin: j['safePin'] as String?,
         duressPin: j['duressPin'] as String?,

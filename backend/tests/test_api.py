@@ -26,7 +26,8 @@ CONTACTS = [
 
 
 @pytest.fixture()
-def env():
+def env(monkeypatch):
+    monkeypatch.setattr("app.emergency.send_push", lambda *a, **k: False)  # no network in tests
     get_settings.cache_clear()
     store, sms = MemoryStore(), ConsoleSms()
     set_store(store)
@@ -243,3 +244,71 @@ def test_admin_dashboard_served(env):
 def test_healthz(env):
     c, _, _ = env
     assert c.get("/healthz").json() == {"ok": True}
+
+
+# ---------- guardian mode ----------
+
+G = {"Authorization": "Bearer dev:guardian1"}
+
+
+def _link(c):
+    code = c.post("/v1/guardian/invite", headers=U, json={
+        "contact_id": "c1", "contact_name": "Aama", "owner_name": "Sita"}).json()["code"]
+    r = c.post("/v1/guardian/accept", headers=G, json={"code": code.lower(), "fcm_token": "tok-abcdefghij"})
+    assert r.status_code == 200 and r.json()["owner_name"] == "Sita"
+    return code
+
+
+def test_guardian_link_push_and_ack(env, monkeypatch):
+    c, store, sms = env
+    pushes = []
+    monkeypatch.setattr("app.emergency.send_push",
+                        lambda tok, t, b, d: pushes.append((tok, d["alert_id"])) or True)
+    code = _link(c)
+    assert c.post("/v1/guardian/accept", headers=G, json={"code": code}).status_code == 404  # single use
+    a = _sos(c)
+    assert pushes == [("tok-abcdefghij", a["id"])] and len(sms.sent) == 1  # push AND sms
+    rows = c.get("/v1/guardian/alerts", headers=G).json()
+    assert len(rows) == 1 and rows[0]["owner_name"] == "Sita"
+    assert rows[0]["last_location"]["lat"] == 27.7172
+    assert c.post(f"/v1/guardian/alerts/{a['id']}/ack", headers=G).json() == {"acknowledged": True}
+    assert c.get(f"/v1/alerts/{a['id']}", headers=U).json()["acknowledged_by"] == ["Aama"]
+
+
+def test_stranger_sees_nothing(env):
+    c, _, _ = env
+    _link(c)
+    a = _sos(c)
+    stranger = {"Authorization": "Bearer dev:stranger"}
+    assert c.get("/v1/guardian/alerts", headers=stranger).json() == []
+    assert c.post(f"/v1/guardian/alerts/{a['id']}/ack", headers=stranger).status_code == 404
+
+
+def test_bad_code_and_self_link(env):
+    c, _, _ = env
+    assert c.post("/v1/guardian/accept", headers=G, json={"code": "ZZZZZZ"}).status_code == 404
+    code = c.post("/v1/guardian/invite", headers=U, json={
+        "contact_id": "c1", "contact_name": "Aama"}).json()["code"]
+    assert c.post("/v1/guardian/accept", headers=U, json={"code": code}).status_code == 400
+
+
+def test_owner_unlinks(env):
+    c, _, _ = env
+    _link(c)
+    assert len(c.get("/v1/guardian/links", headers=U).json()) == 1
+    c.delete("/v1/guardian/links/c1", headers=U)
+    _sos(c)
+    assert c.get("/v1/guardian/alerts", headers=G).json() == []
+
+
+def test_guardian_only_sees_alerts_after_notified(env):
+    c, store, _ = env
+    # Guardian is contact c2 (tier 2): not visible until escalation reaches tier 2.
+    code = c.post("/v1/guardian/invite", headers=U, json={
+        "contact_id": "c2", "contact_name": "Didi"}).json()["code"]
+    c.post("/v1/guardian/accept", headers=G, json={"code": code})
+    a = _sos(c)
+    assert c.get("/v1/guardian/alerts", headers=G).json() == []
+    later = datetime.now(timezone.utc) + timedelta(seconds=get_settings().ack_timeout_seconds + 1)
+    escalate_due(store, now=later)
+    assert [r["id"] for r in c.get("/v1/guardian/alerts", headers=G).json()] == [a["id"]]

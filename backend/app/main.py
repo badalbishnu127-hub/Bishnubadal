@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
 from .emergency import escalate_due
-from .routes import admin, responder, user
+from .routes import admin, guardian, responder, user
 from .store import get_store
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -48,6 +48,7 @@ def create_app() -> FastAPI:
                        allow_methods=["*"], allow_headers=["*"])
     app.include_router(user.router)
     app.include_router(admin.router)
+    app.include_router(guardian.router)
     app.include_router(responder.router)
     static = Path(__file__).parent / "static"
     app.mount("/admin", StaticFiles(directory=static, html=True), name="admin")

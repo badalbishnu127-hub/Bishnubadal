@@ -46,15 +46,14 @@ def _notify_tier(store: Store, alert: Alert, level: int) -> int:
         token = secrets.token_urlsafe(16)
         ack_url = f"{base}/r/{alert.id}/{token}"
         text = _message(alert, ack_url)
-        delivered = False
-        channel = "sms"
+        # SMS always (works without internet on the receiving phone); push in
+        # addition for guardians who linked the GPVC app.
+        pushed = False
         if c.fcm_token:
-            delivered = send_push(c.fcm_token, "GPVC Emergency", text,
-                                  {"alert_id": alert.id, "ack": ack_url})
-            channel = "push"
-        if not delivered:
-            delivered = get_sms().send(c.phone, text)
-            channel = "sms"
+            pushed = send_push(c.fcm_token, "GPVC Emergency", text,
+                               {"alert_id": alert.id, "ack": ack_url, "type": "alert"})
+        delivered = get_sms().send(c.phone, text) or pushed
+        channel = "push+sms" if pushed else "sms"
         alert.deliveries.append(ContactDelivery(
             contact_id=c.id, name=c.name, channel=channel, escalation_level=level,
             delivered=delivered, ack_token=token))
@@ -78,6 +77,13 @@ def create_alert(store: Store, uid: str, req: AlertCreate) -> Alert:
         store.save_alert(alert)
         store.add_audit(AuditEntry(actor=uid, action="alert_below_threshold", target=alert.id))
         return alert
+
+    # Guardians who linked with an invite code get a push instead of/as well as SMS.
+    links = {l.contact_id: l for l in store.links_for_owner(uid)}
+    for c in alert.contacts:
+        link = links.get(c.id)
+        if link and link.fcm_token:
+            c.fcm_token = link.fcm_token
 
     first = min((c.priority for c in alert.contacts), default=1)
     alert.escalation_level = first

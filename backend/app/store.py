@@ -6,7 +6,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Protocol
 
-from .models import Alert, AlertStatus, AuditEntry, SupportOrg
+from .models import (Alert, AlertStatus, AuditEntry, GuardianInvite, GuardianLink,
+                     SupportOrg)
 
 
 class Store(Protocol):
@@ -21,6 +22,12 @@ class Store(Protocol):
     def delete_org(self, org_id: str) -> bool: ...
     def purge_old_locations(self, days: int) -> int: ...
     def delete_user_data(self, uid: str) -> int: ...
+    def save_invite(self, inv: GuardianInvite) -> None: ...
+    def pop_invite(self, code: str) -> GuardianInvite | None: ...
+    def save_link(self, link: GuardianLink) -> None: ...
+    def links_for_owner(self, uid: str) -> list[GuardianLink]: ...
+    def links_for_guardian(self, guardian_uid: str) -> list[GuardianLink]: ...
+    def delete_link(self, owner_uid: str, contact_id: str) -> bool: ...
 
 
 def new_id() -> str:
@@ -33,6 +40,8 @@ class MemoryStore:
         self.alerts: dict[str, Alert] = {}
         self.audit: list[AuditEntry] = []
         self.orgs: dict[str, SupportOrg] = {}
+        self.invites: dict[str, GuardianInvite] = {}
+        self.links: dict[str, GuardianLink] = {}
 
     def save_alert(self, alert: Alert) -> None:
         with self._lock:
@@ -85,7 +94,28 @@ class MemoryStore:
             ids = [k for k, a in self.alerts.items() if a.uid == uid]
             for k in ids:
                 del self.alerts[k]
+            for k in [k for k, l in self.links.items()
+                      if l.owner_uid == uid or l.guardian_uid == uid]:
+                del self.links[k]
         return len(ids)
+
+    def save_invite(self, inv):
+        self.invites[inv.code] = inv
+
+    def pop_invite(self, code):
+        return self.invites.pop(code, None)
+
+    def save_link(self, link):
+        self.links[f"{link.owner_uid}_{link.contact_id}"] = link.model_copy()
+
+    def links_for_owner(self, uid):
+        return [l.model_copy() for l in self.links.values() if l.owner_uid == uid]
+
+    def links_for_guardian(self, guardian_uid):
+        return [l.model_copy() for l in self.links.values() if l.guardian_uid == guardian_uid]
+
+    def delete_link(self, owner_uid, contact_id):
+        return self.links.pop(f"{owner_uid}_{contact_id}", None) is not None
 
 
 class FirestoreStore:
@@ -159,7 +189,40 @@ class FirestoreStore:
         for d in self.db.collection("alerts").where("uid", "==", uid).stream():
             d.reference.delete()
             n += 1
+        for field in ("owner_uid", "guardian_uid"):
+            for d in self.db.collection("guardian_links").where(field, "==", uid).stream():
+                d.reference.delete()
         return n
+
+    def save_invite(self, inv):
+        self.db.collection("guardian_invites").document(inv.code).set(inv.model_dump(mode="json"))
+
+    def pop_invite(self, code):
+        ref = self.db.collection("guardian_invites").document(code)
+        snap = ref.get()
+        if not snap.exists:
+            return None
+        ref.delete()
+        return GuardianInvite.model_validate(snap.to_dict())
+
+    def save_link(self, link):
+        self.db.collection("guardian_links").document(f"{link.owner_uid}_{link.contact_id}") \
+            .set(link.model_dump(mode="json"))
+
+    def links_for_owner(self, uid):
+        q = self.db.collection("guardian_links").where("owner_uid", "==", uid)
+        return [GuardianLink.model_validate(d.to_dict()) for d in q.stream()]
+
+    def links_for_guardian(self, guardian_uid):
+        q = self.db.collection("guardian_links").where("guardian_uid", "==", guardian_uid)
+        return [GuardianLink.model_validate(d.to_dict()) for d in q.stream()]
+
+    def delete_link(self, owner_uid, contact_id):
+        ref = self.db.collection("guardian_links").document(f"{owner_uid}_{contact_id}")
+        if not ref.get().exists:
+            return False
+        ref.delete()
+        return True
 
 
 _store: Store | None = None

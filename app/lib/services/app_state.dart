@@ -5,8 +5,11 @@ import 'package:flutter/foundation.dart';
 import '../l10n/strings.dart';
 import '../models/models.dart';
 import 'api_client.dart';
+import 'audio_ai_service.dart';
+import 'background_service.dart';
 import 'location_service.dart';
 import 'phrase_matcher.dart';
+import 'push_service.dart';
 import 'risk_engine.dart';
 import 'shake_detector.dart';
 import 'sms_fallback.dart';
@@ -22,6 +25,8 @@ class AppState extends ChangeNotifier {
   final VoiceService voice;
   final ApiClient api;
   final ShakeDetector shake = ShakeDetector();
+  final AudioAiService audioAi = AudioAiService();
+  final PushService push = PushService();
 
   AppState({Storage? storage, LocationService? location, VoiceService? voice, ApiClient? api})
       : storage = storage ?? Storage(),
@@ -45,8 +50,17 @@ class AppState extends ChangeNotifier {
   LocationState locationState = LocationState.unknown;
   String network = 'unknown';
   String? lastTranscript;
+  bool aiReady = false;
+  String? lastAudioLabel;
+
+  // Guardian mode
+  int protectingCount = 0;
+  List<Map<String, dynamic>> guardianAlerts = [];
+  Set<String> linkedContactIds = {};
+  Timer? _guardianTimer;
 
   Timer? _countdownTimer, _checkInTimer, _pollTimer;
+  bool _aiBursting = false;
 
   Future<void> init() async {
     await storage.init();
@@ -66,9 +80,150 @@ class AppState extends ChangeNotifier {
     };
     _applyMatcher();
     if (settings.shakeSos) shake.start(_onShake);
+    audioAi.onScores = _onAudioScores;
+    voice.onBurstEnd = _onBurstEnd;
     notifyListeners();
     unawaited(refreshStatus());
-    if (settings.voiceProtection) unawaited(setVoiceProtection(true));
+    unawaited(_initGuardian());
+    if (settings.voiceProtection || settings.aiMonitoring) unawaited(_applyListening());
+  }
+
+  // ---------------- listening coordination ----------------
+  //
+  // Only one component may use the microphone at a time.
+  //  * AI monitoring ON  → YAMNet listens continuously; when it hears distress
+  //    (or speech, if voice protection is ON) it hands the mic to the speech
+  //    recogniser for a short burst, then takes it back.
+  //  * Only voice protection ON → speech recogniser listens continuously.
+
+  Future<void> _applyListening() async {
+    final wantAi = settings.aiMonitoring;
+    final wantVoice = settings.voiceProtection;
+    if (wantVoice || wantAi) {
+      voiceAvailable = voice.available || await voice.init(language: settings.language);
+    }
+    if (wantAi) {
+      aiReady = await audioAi.load();
+    }
+    if (wantAi && aiReady) {
+      await voice.stop();
+      if (!_aiBursting) await audioAi.start();
+    } else if (wantVoice && voiceAvailable) {
+      await audioAi.stop();
+      await voice.start();
+    } else {
+      await audioAi.stop();
+      await voice.stop();
+    }
+    if (wantVoice || wantAi) {
+      await BackgroundService.start(
+        title: 'GPVC',
+        text: s.ne ? 'सुरक्षा खुला छ — आपतकालीन शब्द सुन्दै' : 'Protection is on — listening for emergency words',
+      );
+    } else {
+      await BackgroundService.stop();
+    }
+    notifyListeners();
+  }
+
+  void _onAudioScores(AudioScores a) {
+    lastAudioLabel = a.top;
+    if (phase == Phase.active || phase == Phase.countdown || _aiBursting) return;
+    final distress = a.distress >= 0.6;
+    final speech = settings.voiceProtection && a.speech >= 0.5;
+    if (!distress && !speech) return;
+    _aiBursting = true;
+    voice.aiDistress = distress ? a.distress : 0;
+    if (distress) {
+      final r = RiskEngine.assess(Trigger.aiDetection, Signals(screamConfidence: a.distress));
+      lastAssessment = r;
+      if (r.risk == RiskLevel.medium && phase == Phase.idle) {
+        _startCheckIn(Trigger.aiDetection, Signals(screamConfidence: a.distress));
+      }
+    }
+    unawaited(() async {
+      await audioAi.stop();
+      await voice.burst(Duration(seconds: distress ? 12 : 8));
+    }());
+    notifyListeners();
+  }
+
+  void _onBurstEnd() {
+    _aiBursting = false;
+    if (settings.aiMonitoring && aiReady && phase != Phase.active) {
+      unawaited(audioAi.start());
+    }
+  }
+
+  Future<bool> setAiMonitoring(bool on) async {
+    await updateSettings((x) => x.aiMonitoring = on);
+    await _applyListening();
+    return !on || aiReady || voiceAvailable;
+  }
+
+  // ---------------- guardian mode ----------------
+
+  Future<void> _initGuardian() async {
+    push.onAlertPush = () => unawaited(refreshGuardian());
+    final token = await push.init();
+    push.tokenRefresh.listen((t) => unawaited(api.guardianToken(t)));
+    await refreshGuardian();
+    if (token != null && protectingCount > 0) await api.guardianToken(token);
+    linkedContactIds = await api.linkedContactIds();
+    notifyListeners();
+  }
+
+  Future<void> refreshGuardian() async {
+    protectingCount = await api.protectingCount();
+    guardianAlerts = protectingCount > 0 ? await api.guardianAlerts() : [];
+    _guardianTimer?.cancel();
+    if (protectingCount > 0) {
+      _guardianTimer = Timer.periodic(
+          Duration(seconds: guardianAlerts.isEmpty ? 60 : 10), (_) => unawaited(_pollGuardian()));
+    }
+    notifyListeners();
+  }
+
+  Future<void> _pollGuardian() async {
+    final before = guardianAlerts.length;
+    guardianAlerts = await api.guardianAlerts();
+    if (guardianAlerts.length != before) {
+      unawaited(refreshGuardian());
+    } else {
+      notifyListeners();
+    }
+  }
+
+  /// Returns the invite code, or null if the server is unreachable.
+  Future<String?> inviteGuardian(TrustedContact c) async {
+    try {
+      final code = await api.guardianInvite(c, settings.myName);
+      if (code == null) return null;
+      final who = settings.myName.isEmpty ? '' : ' (${settings.myName})';
+      final text = settings.language == 'ne'
+          ? 'नमस्ते! म$who GPVC सुरक्षा एप चलाउँछु। मलाई खतरा पर्दा तपाईंलाई तुरुन्त खबर आओस् भनेर GPVC एप इन्स्टल गरी "Guardian" मा यो कोड हाल्नुहोस्: $code (४८ घण्टाभित्र)'
+          : 'Hi! I use the GPVC safety app$who. Install GPVC, open "Guardian" and enter this code so you get my emergency alerts: $code (valid 48 h)';
+      await SmsFallback.openComposer([c], text);
+      return code;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Guardian side. Returns the protected person's name, or null on failure.
+  Future<String?> acceptGuardianCode(String code) async {
+    try {
+      final name = await api.guardianAccept(code, push.token);
+      await refreshGuardian();
+      return name;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> ackGuardianAlert(String id) async {
+    await api.guardianAck(id);
+    await refreshGuardian();
   }
 
   Future<void> refreshStatus() async {
@@ -129,11 +284,9 @@ class AppState extends ChangeNotifier {
         notifyListeners();
         return false;
       }
-      await voice.start();
-    } else {
-      await voice.stop();
     }
     await updateSettings((s) => s.voiceProtection = on);
+    await _applyListening();
     return true;
   }
 
@@ -340,8 +493,11 @@ class AppState extends ChangeNotifier {
     _checkInTimer?.cancel();
     _pollTimer?.cancel();
     location.stopTracking();
+    _guardianTimer?.cancel();
     shake.stop();
+    await audioAi.stop();
     await voice.stop();
+    await BackgroundService.stop();
   }
 
   @override

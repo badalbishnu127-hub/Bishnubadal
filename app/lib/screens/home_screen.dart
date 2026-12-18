@@ -5,6 +5,7 @@ import '../services/location_service.dart';
 import '../services/sms_fallback.dart';
 import '../theme.dart';
 import '../widgets/sos_button.dart';
+import 'guardian_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   final AppState state;
@@ -31,6 +32,18 @@ class HomeScreen extends StatelessWidget {
         Text(s.t('tagline'),
             style: const TextStyle(color: C.pink, fontWeight: FontWeight.w600, letterSpacing: 0.5)),
         if (st.phase == Phase.checkIn) _CheckIn(state: st),
+        if (st.guardianAlerts.isNotEmpty)
+          Card(
+            color: C.sos,
+            margin: const EdgeInsets.only(top: 16),
+            child: ListTile(
+              leading: const Icon(Icons.warning_amber_rounded, size: 32),
+              title: Text(s.t('guardian_alert'),
+                  style: const TextStyle(fontWeight: FontWeight.w800)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _openGuardian(context),
+            ),
+          ),
         if (st.contacts.isEmpty)
           Card(
             color: C.warn.withValues(alpha: 0.18),
@@ -78,8 +91,13 @@ class HomeScreen extends StatelessWidget {
           good: st.settings.aiMonitoring,
           trailing: Switch(
             value: st.settings.aiMonitoring,
-            onChanged: (v) => st.updateSettings((x) => x.aiMonitoring = v),
+            onChanged: (v) => st.setAiMonitoring(v),
           ),
+          note: !st.settings.aiMonitoring
+              ? null
+              : (!st.aiReady
+                  ? s.t('ai_unavailable')
+                  : (st.lastAudioLabel == null ? null : '${s.t('heard')}: ${st.lastAudioLabel}')),
         ),
         _StatusTile(
           icon: Icons.location_on_outlined,
@@ -99,6 +117,14 @@ class HomeScreen extends StatelessWidget {
           good: st.contacts.isNotEmpty,
           trailing: IconButton(
               icon: const Icon(Icons.chevron_right), onPressed: () => onOpenTab(1)),
+        ),
+        _StatusTile(
+          icon: Icons.family_restroom,
+          title: s.t('guardian'),
+          value: st.protectingCount > 0 ? '${s.t('protecting')}: ${st.protectingCount}' : s.t('guardian_sub'),
+          good: st.protectingCount > 0,
+          trailing: IconButton(
+              icon: const Icon(Icons.chevron_right), onPressed: () => _openGuardian(context)),
         ),
         const SizedBox(height: 14),
         Row(children: [
@@ -121,6 +147,9 @@ class HomeScreen extends StatelessWidget {
       ],
     );
   }
+
+  void _openGuardian(BuildContext context) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => GuardianScreen(state: state)));
 }
 
 class _CheckIn extends StatelessWidget {

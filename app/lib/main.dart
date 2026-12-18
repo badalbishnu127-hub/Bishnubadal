@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'firebase_config.dart';
 import 'screens/shell.dart';
 import 'services/app_state.dart';
 import 'theme.dart';
@@ -11,7 +12,8 @@ Future<void> main() async {
   // Firebase is optional at runtime: without google-services.json /
   // GoogleService-Info.plist the app still works offline (SMS fallback).
   try {
-    await Firebase.initializeApp();
+    // Options from --dart-define, else google-services.json / GoogleService-Info.plist.
+    await Firebase.initializeApp(options: gpvcFirebaseOptions());
   } catch (_) {}
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final state = AppState();

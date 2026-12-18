@@ -19,7 +19,7 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
 
-  app:
+  android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -31,7 +31,7 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Generate android/ios and add permissions
+      - name: Generate android/ios, permissions, AI model
         run: python3 scripts/setup_platforms.py
       - working-directory: app
         run: flutter pub get
@@ -41,10 +41,24 @@ jobs:
         run: flutter test
       - name: Build Android APK
         working-directory: app
-        env:
-          GPVC_API: ${{ secrets.GPVC_API }}
-        run: flutter build apk --release --dart-define=GPVC_API=$GPVC_API
+        run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
-          name: gpvc-apk
+          name: gpvc-apk-offline
           path: app/build/app/outputs/flutter-apk/app-release.apk
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate android/ios, permissions, AI model
+        run: python3 scripts/setup_platforms.py
+      - working-directory: app
+        run: flutter pub get
+      - name: Build iOS (unsigned, compile check)
+        working-directory: app
+        run: flutter build ios --release --no-codesign

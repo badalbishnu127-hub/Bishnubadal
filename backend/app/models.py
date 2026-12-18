@@ -147,3 +147,49 @@ class AuditEntry(BaseModel):
     actor: str
     action: str
     target: str | None = None
+
+
+class GuardianInvite(BaseModel):
+    code: str
+    owner_uid: str
+    contact_id: str
+    contact_name: str
+    owner_name: str = "GPVC"
+    expires_at: datetime
+
+
+class GuardianLink(BaseModel):
+    owner_uid: str
+    contact_id: str
+    contact_name: str
+    owner_name: str = "GPVC"
+    guardian_uid: str
+    fcm_token: str | None = None
+    linked_at: datetime = Field(default_factory=utcnow)
+
+
+class InviteRequest(BaseModel):
+    contact_id: str = Field(..., min_length=1, max_length=64)
+    contact_name: str = Field(..., min_length=1, max_length=80)
+    owner_name: str = Field("GPVC", min_length=1, max_length=80)
+
+
+class AcceptRequest(BaseModel):
+    code: str = Field(..., min_length=6, max_length=12)
+    fcm_token: str | None = Field(None, max_length=4096)
+
+
+class TokenUpdate(BaseModel):
+    fcm_token: str = Field(..., min_length=10, max_length=4096)
+
+
+class GuardianAlert(BaseModel):
+    """What a linked guardian sees: the alert of the person who invited her/him."""
+    id: str
+    owner_name: str
+    status: AlertStatus
+    risk: RiskLevel
+    created_at: datetime
+    last_location: GeoPoint | None
+    acknowledged_by: list[str]
+    i_acknowledged: bool

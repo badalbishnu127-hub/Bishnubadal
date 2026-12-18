@@ -55,6 +55,15 @@ class SettingsScreen extends StatelessWidget {
         ),
         Card(
           child: ListTile(
+            leading: const Icon(Icons.badge_outlined),
+            title: Text(s.t('my_name')),
+            subtitle: Text(st.myName.isEmpty ? '—' : st.myName),
+            onTap: () => _text(context, s.t('my_name'), st.myName,
+                (v) => state.updateSettings((x) => x.myName = v)),
+          ),
+        ),
+        Card(
+          child: ListTile(
             leading: const Icon(Icons.record_voice_over),
             title: Text(s.t('custom_phrase')),
             subtitle: Text((st.customPhrase ?? '').isEmpty ? s.t('custom_phrase_hint') : '••••••'),

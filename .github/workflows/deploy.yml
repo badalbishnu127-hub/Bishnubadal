@@ -1,0 +1,96 @@
+name: GPVC Deploy (Firebase + Cloud Run + app builds)
+
+# Runs only when the repository secret GCP_SA_KEY exists (service-account JSON
+# with Owner role on the Firebase project). Optional secret: SPARROW_TOKEN.
+on:
+  push:
+    branches: [gpvc]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          KEY: ${{ secrets.GCP_SA_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Add the GCP_SA_KEY repository secret to enable automatic deploy."; fi
+      - uses: actions/checkout@v5
+        if: steps.check.outputs.ready == 'true'
+      - uses: google-github-actions/auth@v2
+        if: steps.check.outputs.ready == 'true'
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - uses: google-github-actions/setup-gcloud@v2
+        if: steps.check.outputs.ready == 'true'
+      - uses: actions/setup-node@v5
+        if: steps.check.outputs.ready == 'true'
+        with:
+          node-version: "22"
+      - name: Set up Firebase + deploy backend
+        if: steps.check.outputs.ready == 'true'
+        env:
+          GPVC_SPARROW_TOKEN: ${{ secrets.SPARROW_TOKEN }}
+        run: bash scripts/deploy.sh
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          name: firebase-env
+          path: build/firebase.env
+
+  android-live:
+    needs: deploy
+    if: needs.deploy.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: firebase-env
+          path: build
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: python3 scripts/setup_platforms.py
+      - name: Build connected APK
+        working-directory: app
+        run: |
+          DEFINES=$(sed 's/^/--dart-define=/' ../build/firebase.env | tr '\n' ' ')
+          flutter pub get
+          flutter build apk --release $DEFINES
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gpvc-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+
+  ios-live:
+    needs: deploy
+    if: needs.deploy.outputs.ready == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: firebase-env
+          path: build
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: python3 scripts/setup_platforms.py
+      - name: Build connected iOS app (unsigned; signing needs an Apple account)
+        working-directory: app
+        run: |
+          DEFINES=$(sed 's/^/--dart-define=/' ../build/firebase.env | tr '\n' ' ')
+          flutter pub get
+          flutter build ios --release --no-codesign $DEFINES

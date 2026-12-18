@@ -86,6 +86,72 @@ class ApiClient {
     return null;
   }
 
+  Future<dynamic> _get(String path) async {
+    if (!configured) return null;
+    final h = await _headers();
+    if (h == null) return null;
+    final r = await _http.get(Uri.parse('$kApiBase$path'), headers: h).timeout(const Duration(seconds: 10));
+    if (r.statusCode == 200) return jsonDecode(utf8.decode(r.bodyBytes));
+    throw http.ClientException('HTTP ${r.statusCode}');
+  }
+
+  // ---------- guardian mode ----------
+
+  /// Returns a 6-character invite code for one of my contacts.
+  Future<String?> guardianInvite(TrustedContact c, String myName) async {
+    final r = await _post('/v1/guardian/invite',
+        {'contact_id': c.id, 'contact_name': c.name, 'owner_name': myName.isEmpty ? 'GPVC' : myName});
+    return r?['code'] as String?;
+  }
+
+  /// Guardian side: accept a code. Returns the protected person's name.
+  Future<String?> guardianAccept(String code, String? fcmToken) async {
+    final r = await _post('/v1/guardian/accept', {'code': code.trim().toUpperCase(), 'fcm_token': fcmToken});
+    return r?['owner_name'] as String?;
+  }
+
+  Future<void> guardianToken(String token) async {
+    try {
+      await _post('/v1/guardian/token', {'fcm_token': token});
+    } catch (_) {}
+  }
+
+  Future<int> protectingCount() async {
+    try {
+      final r = await _get('/v1/guardian/protecting');
+      return (r?['count'] as num?)?.toInt() ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> guardianAlerts() async {
+    try {
+      final r = await _get('/v1/guardian/alerts');
+      return (r as List? ?? []).cast<Map<String, dynamic>>();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<bool> guardianAck(String alertId) async {
+    try {
+      await _post('/v1/guardian/alerts/$alertId/ack', {});
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<Set<String>> linkedContactIds() async {
+    try {
+      final r = await _get('/v1/guardian/links');
+      return (r as List? ?? []).map((e) => (e as Map)['contact_id'].toString()).toSet();
+    } catch (_) {
+      return {};
+    }
+  }
+
   Future<void> deleteMyData() async {
     if (!configured) return;
     final h = await _headers();
