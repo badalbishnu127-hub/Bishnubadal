@@ -1,0 +1,22 @@
+rules_version = '2';
+// The mobile app talks to Firestore only through the GPVC backend (Admin SDK,
+// which bypasses these rules). Direct client access is therefore denied,
+// except that a signed-in user may read her own alerts.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /alerts/{alertId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+    match /support_orgs/{orgId} {
+      allow read: if resource.data.verified == true;
+      allow write: if false;
+    }
+    match /audit/{entry} {
+      allow read, write: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

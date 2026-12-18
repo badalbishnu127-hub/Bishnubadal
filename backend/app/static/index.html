@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GPVC Admin</title>
+<style>
+  :root{--bg:#130a1f;--card:#21142f;--card2:#2a1d3d;--sos:#e5194d;--pink:#f9a8d4;--ok:#22c55e;--warn:#f59e0b;--t2:#b9a9cc}
+  *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:#fff}
+  header{display:flex;align-items:center;gap:12px;padding:18px 24px;border-bottom:1px solid var(--card2)}
+  header b{font-size:22px;letter-spacing:2px}header span{color:var(--pink);font-size:13px}
+  main{max-width:1150px;margin:0 auto;padding:20px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .card{background:var(--card);border-radius:16px;padding:16px}
+  .kpi .v{font-size:30px;font-weight:800}.kpi .l{color:var(--t2);font-size:13px}
+  h2{font-size:17px;margin:26px 0 10px;color:var(--pink)}
+  table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--card2)}
+  th{color:var(--t2);font-weight:600}
+  .pill{padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
+  .CRITICAL{background:var(--sos)}.HIGH{background:#c2410c}.MEDIUM{background:var(--warn);color:#000}.LOW{background:var(--card2)}
+  input,select,button{font:inherit;padding:10px 12px;border-radius:10px;border:0;background:var(--card2);color:#fff}
+  button{background:var(--sos);font-weight:700;cursor:pointer}button.ghost{background:var(--card2)}
+  form.row{display:flex;flex-wrap:wrap;gap:8px}form.row input{flex:1;min-width:140px}
+  #login{max-width:380px;margin:80px auto}#login input{width:100%;margin:6px 0}#login button{width:100%;margin-top:8px}
+  .note{color:var(--t2);font-size:13px}.err{color:#fca5a5}
+</style>
+</head>
+<body>
+<header><b>🛡 GPVC</b><span>Admin · metadata only — no audio, no location history, no phone numbers</span>
+  <div style="flex:1"></div><button class="ghost" id="logout" hidden>Sign out</button></header>
+
+<section id="login" class="card">
+  <h3>Administrator sign-in</h3>
+  <input id="email" type="email" placeholder="Email" autocomplete="username">
+  <input id="pass" type="password" placeholder="Password" autocomplete="current-password">
+  <button id="signin">Sign in</button>
+  <p class="note">Admins need the custom claim <code>role=admin</code> (scripts/set_admin.py).</p>
+  <details><summary class="note">Local development</summary>
+    <input id="devtok" placeholder="dev:yourname:admin"><button class="ghost" id="devbtn">Use dev token</button>
+  </details>
+  <p class="err" id="lerr"></p>
+</section>
+
+<main id="app" hidden>
+  <div class="grid" id="kpis"></div>
+  <h2>Emergency alerts</h2>
+  <div class="card"><table><thead><tr><th>Time</th><th>Trigger</th><th>Risk</th><th>Conf.</th><th>Status</th><th>Escalation</th><th>Notified</th><th>Ack</th></tr></thead><tbody id="alerts"></tbody></table></div>
+  <h2>Support organisations</h2>
+  <div class="card">
+    <form class="row" id="orgform">
+      <input name="name" placeholder="Name" required>
+      <select name="category"><option>helpline</option><option>legal</option><option>counseling</option><option>health</option><option>shelter</option></select>
+      <input name="phone" placeholder="Phone">
+      <input name="source_url" placeholder="Official source URL (required to verify)">
+      <label class="note"><input type="checkbox" name="verified"> verified</label>
+      <button>Add</button>
+    </form>
+    <table><tbody id="orgs"></tbody></table>
+  </div>
+  <h2>System health</h2><div class="card" id="health"></div>
+  <h2>Security audit log</h2>
+  <div class="card"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th></tr></thead><tbody id="audit"></tbody></table></div>
+</main>
+
+<script type="module">
+// Firebase web config is public (not a secret). Fill config.js from your Firebase console.
+let cfg = null;
+try { cfg = (await import('./config.js')).default; } catch (_) {}
+let fb = null, token = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+if (cfg) {
+  const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+  const auth = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
+  const app = initializeApp(cfg);
+  fb = { a: auth.getAuth(app), ...auth };
+  fb.onAuthStateChanged(fb.a, async (u) => { if (u) { token = await u.getIdToken(true); start(); } });
+}
+
+$('signin').onclick = async () => {
+  $('lerr').textContent = '';
+  if (!fb) { $('lerr').textContent = 'config.js missing — see config.example.js'; return; }
+  try { await fb.signInWithEmailAndPassword(fb.a, $('email').value, $('pass').value); }
+  catch (e) { $('lerr').textContent = 'Sign-in failed'; }
+};
+$('devbtn').onclick = () => { token = $('devtok').value.trim(); start(); };
+$('logout').onclick = async () => { if (fb) await fb.signOut(fb.a); token = null; location.reload(); };
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' } });
+  if (r.status === 401 || r.status === 403) throw new Error('not an admin');
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+async function start() {
+  try { await load(); } catch (e) { $('lerr').textContent = e.message; return; }
+  $('login').hidden = true; $('app').hidden = false; $('logout').hidden = false;
+  setInterval(() => load().catch(() => {}), 15000);
+}
+
+async function load() {
+  const [s, alerts, orgs, health, audit] = await Promise.all([
+    api('/v1/admin/stats'), api('/v1/admin/alerts'), api('/v1/admin/orgs'),
+    api('/v1/admin/health'), api('/v1/admin/audit')]);
+  const pct = (v) => v == null ? '—' : Math.round(v * 100) + '%';
+  $('kpis').innerHTML = [
+    ['Active now', s.active], ['Total alerts', s.total], ['False alarms', s.false_alarms],
+    ['AI detections', s.ai_detections], ['AI false-positive rate', pct(s.ai_false_positive_rate)],
+    ['Acknowledged', pct(s.acknowledged_rate)],
+  ].map(([l, v]) => `<div class="card kpi"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');
+  $('alerts').innerHTML = alerts.map(a => `<tr><td>${esc(new Date(a.created_at).toLocaleString())}</td>
+    <td>${esc(a.trigger)}</td><td><span class="pill ${esc(a.risk)}">${esc(a.risk)}</span></td>
+    <td>${esc(a.confidence)}</td><td>${esc(a.status)}</td><td>${esc(a.escalation_level)}</td>
+    <td>${esc(a.contacts_notified)}</td><td>${a.acknowledged ? '✅' : '—'}</td></tr>`).join('')
+    || '<tr><td colspan="8" class="note">No alerts</td></tr>';
+  $('orgs').innerHTML = orgs.map(o => `<tr><td>${esc(o.name)}</td><td>${esc(o.category)}</td><td>${esc(o.phone)}</td>
+    <td>${o.verified ? '✅ verified' : 'unverified'}</td><td><button class="ghost" data-del="${esc(o.id)}">Delete</button></td></tr>`).join('');
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    if (confirm('Delete this organisation?')) { await api('/v1/admin/orgs/' + b.dataset.del, { method: 'DELETE' }); load(); }
+  });
+  $('health').innerHTML = `<div class="note">Store: <b>${esc(health.store)}</b> · Active alerts: <b>${esc(health.active_alerts)}</b></div>`;
+  $('audit').innerHTML = audit.slice(0, 100).map(e => `<tr><td>${esc(new Date(e.at).toLocaleString())}</td>
+    <td>${esc(e.actor)}</td><td>${esc(e.action)}</td><td>${esc(e.target)}</td></tr>`).join('');
+}
+
+$('orgform').onsubmit = async (ev) => {
+  ev.preventDefault();
+  const f = new FormData(ev.target);
+  const body = { name: f.get('name'), category: f.get('category'), phone: f.get('phone') || null,
+    source_url: f.get('source_url') || null, verified: f.get('verified') === 'on', country: 'NP' };
+  try { await api('/v1/admin/orgs', { method: 'POST', body: JSON.stringify(body) }); ev.target.reset(); load(); }
+  catch (e) { alert('Could not save: verified organisations need an official source URL.'); }
+};
+</script>
+</body>
+</html>

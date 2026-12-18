@@ -1,0 +1,30 @@
+name: gpvc
+description: "GPVC — Girls Protection Voice Command. YOUR VOICE. YOUR SAFETY. YOUR POWER."
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  firebase_core: ^3.6.0
+  firebase_auth: ^5.3.1
+  geolocator: ^13.0.1
+  speech_to_text: ^7.0.0
+  shared_preferences: ^2.3.2
+  url_launcher: ^6.3.1
+  sensors_plus: ^6.0.1
+  battery_plus: ^6.0.3
+  connectivity_plus: ^6.0.5
+  http: ^1.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

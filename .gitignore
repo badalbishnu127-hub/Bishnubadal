@@ -1,0 +1,13 @@
+# secrets — never commit
+.env
+*service-account*.json
+google-services.json
+GoogleService-Info.plist
+backend/app/static/config.js
+# build
+__pycache__/
+.pytest_cache/
+app/.dart_tool/
+app/build/
+app/.flutter-plugins*
+app/pubspec.lock

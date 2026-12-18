@@ -1,0 +1,50 @@
+name: GPVC CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate android/ios and add permissions
+        run: python3 scripts/setup_platforms.py
+      - working-directory: app
+        run: flutter pub get
+      - working-directory: app
+        run: flutter analyze --no-fatal-infos
+      - working-directory: app
+        run: flutter test
+      - name: Build Android APK
+        working-directory: app
+        env:
+          GPVC_API: ${{ secrets.GPVC_API }}
+        run: flutter build apk --release --dart-define=GPVC_API=$GPVC_API
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gpvc-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
