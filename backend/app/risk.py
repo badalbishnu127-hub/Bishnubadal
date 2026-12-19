@@ -62,7 +62,8 @@ def assess(trigger: Trigger, s: Signals) -> RiskAssessment:
     elif score >= HIGH_T and s.phrase_matches >= 2:
         # The user repeated "HELP" — an explicit request, not an inference.
         level = RiskLevel.HIGH
-    elif score >= MEDIUM_T:
+    elif score >= MEDIUM_T or indicators >= 1:
+        # One weak sign (e.g. a scream alone) → private check-in, never an alert.
         level = RiskLevel.MEDIUM
     else:
         level = RiskLevel.LOW

@@ -44,7 +44,7 @@ def test_manual_sos_is_critical():
 
 def test_scream_alone_never_high():
     r = assess(Trigger.AI_DETECTION, Signals(scream_confidence=1.0, loudness_db=110))
-    assert r.risk in (RiskLevel.LOW, RiskLevel.MEDIUM)
+    assert r.risk == RiskLevel.MEDIUM  # → "Are you OK?" check-in
     assert not r.should_alert
 
 

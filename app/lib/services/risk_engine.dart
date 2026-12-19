@@ -105,7 +105,8 @@ class RiskEngine {
       level = RiskLevel.high;
     } else if (score >= highT && s.phraseMatches >= 2) {
       level = RiskLevel.high;
-    } else if (score >= mediumT) {
+    } else if (score >= mediumT || indicators >= 1) {
+      // One weak sign (e.g. a scream alone) → private check-in, never an alert.
       level = RiskLevel.medium;
     } else {
       level = RiskLevel.low;

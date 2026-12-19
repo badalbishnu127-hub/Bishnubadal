@@ -17,7 +17,7 @@ void main() {
       final r = RiskEngine.assess(Trigger.aiDetection,
           const Signals(screamConfidence: 1, loudnessDb: 110));
       expect(r.shouldAlert, isFalse);
-      expect(r.risk, anyOf(RiskLevel.low, RiskLevel.medium));
+      expect(r.risk, RiskLevel.medium);
     });
 
     test('normal conversation is low', () {
