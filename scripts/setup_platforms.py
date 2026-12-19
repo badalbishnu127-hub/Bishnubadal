@@ -71,6 +71,17 @@ def patch_android():
         t = props.read_text()
         if "kotlin.jvm.target.validation.mode" not in t:
             props.write_text(t.rstrip("\n") + "\nkotlin.jvm.target.validation.mode=warning\n")
+    # Android lint crashes on some plugins' sources (image_picker_android);
+    # skip the release lint step for all modules.
+    for name in ("build.gradle.kts", "build.gradle"):
+        root = APP / "android" / name
+        if root.exists():
+            t = root.read_text()
+            if "lintVital" not in t:
+                t += ('\nsubprojects {\n    tasks.matching { it.name.contains("lintVital") }'
+                      '.configureEach { enabled = false }\n}\n')
+                root.write_text(t)
+            break
     print("android patched")
 
 
