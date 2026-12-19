@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="GPVC">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>GPVC demo</title>
-<meta name="claude:search" content="A working phone-style demo of a personal safety app called GPVC (Girls Protection Voice Command). You hold a large red SOS button, test voice emergency phrases, watch a cancellable countdown, see the alert screen and what a guardian sees, and browse Nepal helplines. Dark plum app shell with a red SOS circle, Nepali and English. Also called a women safety app, panic button or SOS app prototype.">
+<meta name="claude:search" content="A working phone-style demo of a personal safety app called GPVC (Girls Protection Voice Command). You sign up with a mobile code, fill a profile locked behind a PIN with on-device encryption, hold a large red SOS button, test voice emergency phrases, watch a cancellable countdown, see the alert screen and what a guardian sees, and browse Nepal helplines. Dark plum app shell with a red SOS circle, Nepali and English. Also called a women safety app, panic button or SOS app prototype.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -118,21 +118,87 @@ pre.msg{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:
 .phone .note{background:#fde8ef;border-radius:14px;padding:12px}
 </style>
 <style>
-#login{background:var(--bg)}
-#login h2{font-size:34px;font-weight:800}
-#login label{display:block;margin:12px 0 4px;font-weight:600}
-.check{display:flex;gap:10px;align-items:flex-start;background:var(--card);border-radius:14px;padding:12px;margin-top:12px}
+#login,#lock{background:var(--bg)}
+#login h2,#lock h2{font-size:30px;font-weight:800}
+#login label,#lock label{display:block;margin:12px 0 4px;font-weight:600}
+.check{display:flex;gap:10px;align-items:flex-start;background:var(--card);border-radius:14px;padding:12px;margin-top:10px}
 .check input{width:24px;height:24px;flex:none;margin-top:2px}
-#otpBox{font-size:28px;letter-spacing:10px;text-align:center;font-weight:800}
+.check label{margin:0!important;font-weight:400!important}
+.code{font-size:28px;letter-spacing:10px;text-align:center;font-weight:800}
 .err{color:#ffb3c4;font-size:14px;min-height:20px;margin-top:6px}
+.prog{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:14px 0 6px}
+.prog i{height:6px;border-radius:9px;background:var(--card2)}.prog i.on{background:var(--sos)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.nav2{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:16px}
+.nav2 button{min-height:54px;font-size:17px}
+.avatar{width:96px;height:96px;border-radius:50%;object-fit:cover;background:var(--card2);display:block}
+.wall{background:var(--card);border-radius:16px;padding:14px;margin-top:10px;border:2px solid #3b2752}
+.age{font-size:20px;font-weight:800;color:var(--pink)}
+textarea{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:0;background:var(--card2);color:inherit;min-height:80px}
 </style>
 <div id="login" class="full" hidden><div>
-  <svg width="64" height="64" viewBox="0 0 24 24" style="margin-top:20px" aria-hidden="true"><path fill="#e5194d" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path fill="#fff" d="M10.6 14.6 8 12l-1.2 1.2 3.8 3.8 7-7-1.2-1.2z"/></svg>
-  <h2 style="margin-top:10px" data-t="login_title"></h2>
-  <p class="muted" data-t="login_sub"></p>
-  <form id="step1">
-    <label for="lName" data-t="name"></label><input id="lName" autocomplete="name" required>
-    <label for="lPhone" data-t="phone"></label><input id="lPhone" inputmode="tel" autocomplete="tel" placeholder="98XXXXXXXX" required>
+  <div class="row"><svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path fill="#e5194d" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path fill="#fff" d="M10.6 14.6 8 12l-1.2 1.2 3.8 3.8 7-7-1.2-1.2z"/></svg><h2 class="grow" id="wTitle"></h2></div>
+  <div class="prog" id="prog"></div>
+  <p class="muted small" id="wSub" style="margin:0"></p>
+
+  <section data-step="phone">
+    <label for="lPhone" data-t="phone"></label><input id="lPhone" inputmode="tel" autocomplete="tel" placeholder="98XXXXXXXX">
+    <button type="button" class="red" id="sendCode" style="width:100%;margin-top:10px" data-t="send_code"></button>
+    <div id="otpArea" hidden>
+      <div class="demo" id="demoCode" style="margin-top:10px"></div>
+      <label for="otpBox" data-t="enter_code"></label><input id="otpBox" class="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+    </div>
+  </section>
+
+  <section data-step="me" hidden>
+    <div class="row" style="margin-top:10px"><img id="pPhotoPrev" class="avatar" alt=""><div class="grow"><label for="pPhoto" style="margin-top:0" data-t="photo"></label><input id="pPhoto" type="file" accept="image/*" capture="user"></div></div>
+    <label for="pName" data-t="full_name"></label><input id="pName" autocomplete="name">
+    <label for="pGender" data-t="gender"></label>
+    <select id="pGender"><option value="" data-t="choose"></option><option value="girl" data-t="g_girl"></option><option value="woman" data-t="g_woman"></option><option value="other" data-t="g_other"></option></select>
+    <label for="pDob" data-t="dob"></label><input id="pDob" type="date">
+    <div class="row" style="margin-top:6px"><span class="muted" data-t="age_is"></span><span class="age" id="ageOut">—</span></div>
+  </section>
+
+  <section data-step="family" hidden>
+    <label for="pFather" data-t="father"></label><input id="pFather">
+    <label for="pMother" data-t="mother"></label><input id="pMother">
+    <div class="g2">
+      <div><label for="pBrothers" data-t="brothers"></label><input id="pBrothers" type="number" min="0" max="15" inputmode="numeric"></div>
+      <div><label for="pSisters" data-t="sisters"></label><input id="pSisters" type="number" min="0" max="15" inputmode="numeric"></div>
+    </div>
+    <label for="pOrder" data-t="order"></label><input id="pOrder" type="number" min="1" max="31" inputmode="numeric">
+    <div class="small muted" id="orderOut"></div>
+  </section>
+
+  <section data-step="address" hidden>
+    <b data-t="perm_addr" style="display:block;margin-top:12px"></b>
+    <div class="g2">
+      <div><label for="aProv" data-t="province"></label><select id="aProv"></select></div>
+      <div><label for="aDist" data-t="district"></label><input id="aDist"></div>
+      <div><label for="aMun" data-t="municipality"></label><input id="aMun"></div>
+      <div><label for="aWard" data-t="ward"></label><input id="aWard" type="number" min="1" max="35" inputmode="numeric"></div>
+    </div>
+    <label for="aTole" data-t="tole"></label><input id="aTole">
+    <div class="check"><input type="checkbox" id="aSame"><label for="aSame" data-t="same_addr"></label></div>
+    <div id="curBox">
+      <b data-t="cur_addr" style="display:block;margin-top:14px"></b>
+      <div class="g2">
+        <div><label for="cProv" data-t="province"></label><select id="cProv"></select></div>
+        <div><label for="cDist" data-t="district"></label><input id="cDist"></div>
+        <div><label for="cMun" data-t="municipality"></label><input id="cMun"></div>
+        <div><label for="cWard" data-t="ward"></label><input id="cWard" type="number" min="1" max="35" inputmode="numeric"></div>
+      </div>
+      <label for="cTole" data-t="tole"></label><input id="cTole">
+    </div>
+  </section>
+
+  <section data-step="edu" hidden>
+    <label for="eClass" data-t="class"></label><select id="eClass"></select>
+    <label for="eSchool" data-t="school"></label><input id="eSchool">
+    <label for="ePrev" data-t="prev_school"></label><textarea id="ePrev" data-ph="prev_hint"></textarea>
+  </section>
+
+  <section data-step="doc" hidden>
     <label for="lDoc" data-t="doc_type"></label>
     <select id="lDoc"><option value="cit" data-t="doc_cit"></option><option value="birth" data-t="doc_birth"></option><option value="student" data-t="doc_student"></option><option value="nid" data-t="doc_nid"></option><option value="parent" data-t="doc_parent"></option><option value="other" data-t="doc_other"></option></select>
     <label for="lId" data-t="id_label"></label>
@@ -145,19 +211,34 @@ pre.msg{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:
       <input id="lVid" type="file" accept="video/*" capture="user" style="margin-top:6px">
       <video id="vidPrev" hidden controls playsinline muted style="margin-top:8px;max-width:100%;max-height:220px;border-radius:12px"></video>
     </div>
-    <div class="check"><input type="checkbox" id="lGirl"><label for="lGirl" style="margin:0;font-weight:400" data-t="girl_confirm"></label></div>
-    <div class="check"><input type="checkbox" id="lAgree"><label for="lAgree" style="margin:0;font-weight:400" data-t="agree"></label></div>
-    <div class="err" id="lErr"></div>
-    <button class="red" style="width:100%;min-height:56px;font-size:18px" data-t="send_code"></button>
-  </form>
-  <form id="step2" hidden>
-    <p data-t="code_sent"></p>
-    <div class="demo" id="demoCode"></div>
-    <label for="otpBox" data-t="enter_code"></label><input id="otpBox" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
-    <div class="err" id="oErr"></div>
-    <button class="red" style="width:100%;min-height:56px;font-size:18px" data-t="verify"></button>
-    <button type="button" id="back" style="width:100%;margin-top:10px;background:transparent" data-t="back"></button>
-  </form>
+  </section>
+
+  <section data-step="wall" hidden>
+    <div class="wall"><b data-t="wall_title"></b><div class="small" data-t="wall_body" style="margin-top:4px"></div></div>
+    <div class="g2">
+      <div><label for="wPin" data-t="app_pin"></label><input id="wPin" class="code" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div>
+      <div><label for="wPin2" data-t="app_pin2"></label><input id="wPin2" class="code" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div>
+    </div>
+    <b data-t="share_title" style="display:block;margin-top:14px"></b>
+    <div class="small muted" data-t="share_sub"></div>
+    <div id="shareList"></div>
+    <div class="check"><input type="checkbox" id="lGirl"><label for="lGirl" data-t="girl_confirm"></label></div>
+    <div class="check"><input type="checkbox" id="lAgree"><label for="lAgree" data-t="agree"></label></div>
+  </section>
+
+  <div class="err" id="wErr"></div>
+  <div class="nav2"><button type="button" id="wBack" data-t="back"></button><button type="button" class="red" id="wNext"></button></div>
+</div></div>
+
+<div id="lock" class="full" hidden><div style="text-align:center">
+  <img id="lockPhoto" class="avatar" alt="" style="margin:30px auto 10px">
+  <h2 id="lockName">GPVC</h2>
+  <p class="muted" data-t="lock_sub"></p>
+  <form id="lockForm"><label for="lockPin" data-t="enter_pin"></label><input id="lockPin" class="code" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
+    <div class="err" id="lockErr"></div>
+    <button class="red" style="width:100%;min-height:56px;font-size:18px" data-t="unlock"></button></form>
+  <button id="lockSos" style="width:100%;margin-top:18px;min-height:64px;font-size:20px;background:var(--sos)" data-t="sos_now"></button>
+  <button id="forgot" style="width:100%;margin-top:18px;background:transparent;color:var(--t2)" data-t="forgot"></button>
 </div></div>
 
 <div id="count" class="full" hidden><div>
@@ -189,6 +270,7 @@ pre.msg{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:
   <div class="row" style="margin-bottom:12px"><h2 class="grow" style="font-size:22px" data-t="guardian_view"></h2><button id="closeGuard" aria-label="Close">✕</button></div>
   <div class="phone">
     <div class="note"><b>GPVC Emergency</b><div id="gNote" class="small"></div></div>
+    <img id="gPhoto" alt="" hidden style="width:84px;height:84px;border-radius:50%;object-fit:cover;margin-top:12px">
     <h3 style="margin:14px 0 4px;font-size:22px" id="gTitle"></h3>
     <div id="gInfo" class="small"></div>
     <div style="display:grid;gap:10px;margin-top:14px">
@@ -229,8 +311,10 @@ pre.msg{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:
 
 <template id="tSettings">
   <h2 style="font-size:26px;margin:12px 0 8px" data-t="settings"></h2>
-  <div class="card row"><div class="grow"><b data-t="account"></b><div class="small muted" id="acct"></div></div><button id="logout" data-t="logout"></button></div>
-  <div class="card"><label for="sName"><b data-t="my_name"></b></label><input id="sName" style="margin-top:6px"></div>
+  <div class="card"><div class="row"><img id="profPhoto" class="avatar" alt="" style="width:64px;height:64px"><div class="grow"><b id="profName"></b><div class="small muted" id="profLine"></div><div class="small" style="color:var(--ok)" data-t="locked_note"></div></div></div>
+    <dl id="profDl" class="small" style="margin:10px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px"></dl>
+    <div class="row" style="margin-top:10px"><button class="grow" id="editProf" data-t="edit_profile"></button><button class="grow" id="lockNow" data-t="lock_now"></button></div>
+    <button id="delAcct" style="width:100%;margin-top:8px;background:transparent;color:var(--pink)" data-t="delete_acct"></button></div>
   <div class="card"><label for="sPhrase"><b data-t="secret_phrase"></b></label><div class="small muted" data-t="secret_help"></div><input id="sPhrase" style="margin-top:6px" placeholder="mero chhata kaha cha"></div>
   <div class="card"><label for="sPin"><b data-t="safe_pin"></b></label><input id="sPin" type="password" inputmode="numeric" maxlength="6" style="margin-top:6px"></div>
   <div class="card"><label for="sDuress"><b data-t="duress_pin"></b></label><div class="small muted" data-t="duress_help"></div><input id="sDuress" type="password" inputmode="numeric" maxlength="6" style="margin-top:6px"></div>
@@ -259,7 +343,7 @@ const T = {
   location:'स्थान', check:'जाँच', loc_demo:'डेमो स्थान: काठमाडौं (यहाँ GPS चल्दैन)', loc_ok:'GPS तयार',
   sending_in:'खबर पठाउँदै', send_now:'अहिले पठाउनुहोस्', cancel_alert:'म सुरक्षित छु — रद्द',
   alert_active:'आपतकाल सक्रिय', timeline:'के भइरहेको छ', sms_title:'सम्पर्कलाई जाने SMS', open_sms:'SMS एप खोल्नुहोस्', copy:'कपी',
-  copied:'कपी भयो', see_guardian:'अभिभावकले के देख्छन् हेर्नुहोस्', im_safe:'म सुरक्षित छु', pin_help:'सुरक्षा PIN हाल्नुहोस् (सेटिङमा राख्न सकिन्छ)। PIN छैन भने खाली छोडेर OK थिच्नुहोस्।', ok:'OK',
+  copied:'कपी भयो', see_guardian:'अभिभावकले के देख्छन् हेर्नुहोस्', im_safe:'म सुरक्षित छु', pin_help:'तपाईंको एप PIN (वा सेटिङमा राखेको छुट्टै सुरक्षा PIN) हाल्नुहोस्।', ok:'OK',
   wrong_pin:'PIN मिलेन', guardian_view:'अभिभावकको फोनमा', open_map:'नक्सा हेर्नुहोस्', i_am_coming:'म सहयोग गर्दैछु', you_coming:'तपाईं सहयोग गर्दै हुनुहुन्छ ✓',
   guardian_note:'अभिभावकले GPVC एपमा कोड हालेपछि यस्तो सूचना आउँछ।',
   contacts:'विश्वासिला सम्पर्क', contacts_sub:'पहिलो क्रमलाई तुरुन्त, जवाफ नआए दोस्रो र तेस्रोलाई खबर जान्छ।', add_contact:'सम्पर्क थप्नुहोस्', name:'नाम', save:'सेभ',
@@ -268,8 +352,8 @@ const T = {
   welfare:'कल्याण र सहायता', welfare_sub:'नेपालका प्रमाणित हेल्पलाइन (स्रोत: Ncell आपतकालीन सूची, राष्ट्रिय महिला आयोग)।',
   history:'आपतकालीन इतिहास', empty_hist:'अहिलेसम्म केही छैन। सुरक्षित रहनुहोस्।',
   settings:'सेटिङ र गोपनीयता', my_name:'मेरो नाम (अभिभावकलाई देखिने)', secret_phrase:'गोप्य आपतकालीन वाक्य', secret_help:'यो भन्दा तुरुन्त, चुपचाप खबर जान्छ।',
-  safe_pin:'सुरक्षा PIN (खबर रद्द गर्छ)', duress_pin:'दबाब PIN', duress_help:'रद्द जस्तो देखिन्छ, तर खबर जारी रहन्छ — कसैले जबरजस्ती गरेमा।', countdown:'काउन्टडाउन (सेकेन्ड)',
-  privacy:'आवाज फोनमै जाँचिन्छ, कहीँ पठाइँदैन। स्थान आपतकालमा मात्र तपाईंका सम्पर्कसँग सेयर हुन्छ। यो डेमोको डाटा यही ब्राउजरमा मात्र बस्छ।',
+  safe_pin:'छुट्टै सुरक्षा PIN (खाली भए एप PIN नै चल्छ)', duress_pin:'दबाब PIN', duress_help:'रद्द जस्तो देखिन्छ, तर खबर जारी रहन्छ — कसैले जबरजस्ती गरेमा।', countdown:'काउन्टडाउन (सेकेन्ड)',
+  privacy:'आवाज फोनमै जाँचिन्छ, कहीँ पठाइँदैन। प्रोफाइल AES-256 ले इन्क्रिप्ट भएर यही फोनमा मात्र बस्छ। स्थान र तपाईंले छानेका कुरा आपतकालमा मात्र तपाईंका सम्पर्कसँग जान्छ। एपमा कसैको प्रोफाइल सार्वजनिक देखिँदैन, खोज्न मिल्दैन।',
   reset:'डेमो डाटा मेटाउनुहोस्', nav_contacts:'सम्पर्क', nav_help:'सहायता', nav_history:'इतिहास', nav_settings:'सेटिङ',
   checkin:'खतरा हुन सक्छ। तपाईं ठीक हुनुहुन्छ?', im_ok:'म ठीक छु', need_help:'सहयोग चाहियो', checkin_auto:'३० सेकेन्डमा जवाफ नआए काउन्टडाउन सुरु हुन्छ',
   call_note:'फोन नखुले नम्बर आफैं डायल गर्नुहोस्: प्रहरी 100, महिला हेल्पलाइन 1145।',
@@ -295,7 +379,7 @@ const T = {
   location:'Location', check:'Check', loc_demo:'Demo location: Kathmandu (GPS is not available here)', loc_ok:'GPS ready',
   sending_in:'Sending alert in', send_now:'Send now', cancel_alert:'I am safe — cancel',
   alert_active:'EMERGENCY ACTIVE', timeline:'What is happening', sms_title:'SMS your contacts get', open_sms:'Open SMS app', copy:'Copy',
-  copied:'Copied', see_guardian:'See what your guardian sees', im_safe:'I am safe', pin_help:'Enter your safety PIN (set it in Settings). No PIN set? Leave it empty and tap OK.', ok:'OK',
+  copied:'Copied', see_guardian:'See what your guardian sees', im_safe:'I am safe', pin_help:'Enter your app PIN (or the separate safety PIN from Settings).', ok:'OK',
   wrong_pin:'Wrong PIN', guardian_view:"On your guardian's phone", open_map:'Open map', i_am_coming:"I'm responding", you_coming:'You are responding ✓',
   guardian_note:'Guardians who entered your code in the GPVC app get this notification.',
   contacts:'Trusted contacts', contacts_sub:'1st tier is alerted at once; 2nd and 3rd if nobody replies.', add_contact:'Add contact', name:'Name', save:'Save',
@@ -304,8 +388,8 @@ const T = {
   welfare:'Welfare & help', welfare_sub:'Verified Nepal helplines (sources: Ncell emergency list, National Women Commission).',
   history:'Emergency history', empty_hist:'Nothing yet. Stay safe.',
   settings:'Settings & privacy', my_name:'My name (shown to guardians)', secret_phrase:'Secret emergency phrase', secret_help:'Saying it sends an alert at once, silently.',
-  safe_pin:'Safety PIN (cancels an alert)', duress_pin:'Duress PIN', duress_help:'Looks like a cancel but keeps the alert running — for when someone forces you.', countdown:'Countdown (seconds)',
-  privacy:'Audio is checked on your phone and never uploaded. Location is shared only during an emergency, with your contacts. This demo keeps its data in this browser only.',
+  safe_pin:'Separate safety PIN (empty = app PIN)', duress_pin:'Duress PIN', duress_help:'Looks like a cancel but keeps the alert running — for when someone forces you.', countdown:'Countdown (seconds)',
+  privacy:'Audio is checked on your phone and never uploaded. Your profile is AES-256 encrypted and stays on this phone. Location and the details you chose go to your contacts only during an emergency. No profile is ever public or searchable.',
   reset:'Clear demo data', nav_contacts:'Contacts', nav_help:'Help', nav_history:'History', nav_settings:'Settings',
   checkin:'Possible danger detected. Are you OK?', im_ok:"I'm OK", need_help:'I need help', checkin_auto:'No answer in 30 s starts the countdown',
   call_note:'If the call does not open, dial yourself: Police 100, Women Helpline 1145.',
@@ -394,7 +478,7 @@ function show(name){
   try{ window.scrollTo(0,0); }catch(e){}
 }
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.tab)));
-$('lang').addEventListener('change',e=>{S.lang=e.target.value; save(); document.documentElement.lang=S.lang; applyText(document); show(tab); if(alertRec) renderActive();});
+$('lang').addEventListener('change',e=>{S.lang=e.target.value; save(); document.documentElement.lang=S.lang; applyText(document); show(tab); if(alertRec) renderActive(); if(!$('login').hidden){ fillSelects(); renderStep(); updateAge(); updateOrder(); }});
 
 // ---------- home ----------
 function initHome(){
@@ -521,9 +605,10 @@ async function trigger(trig, s, a){
   },20000));
 }
 function smsText(){
-  const l=alertRec?.loc, who = S.lang==='ne' ? (S.name ? S.name+'लाई' : 'मलाई') : (S.name ? S.name+' needs' : 'I need');
+  const l=alertRec?.loc, nm=displayName(), who = S.lang==='ne' ? (nm ? nm+' लाई' : 'मलाई') : (nm ? nm+' needs' : 'I need');
   const b = l?.batt!=null ? ` | ${t('battery')} ${l.batt}%` : '';
-  return t('msg').replace('{n}', who).replace('{map}', l?mapLink(l):'…').replace('{b}', b);
+  let extra=''; if(P){ const a=ageFrom(P.dob); if(P.share?.age && a!=null) extra+=` | ${t('f_age')} ${a}`; if(P.share?.cur) extra+=` | ${t('f_cur')}: ${addrText(P.cur)}`; if(P.share?.parents) extra+=` | ${t('f_parents')}: ${[P.father,P.mother].filter(Boolean).join(' / ')}`; if(P.share?.school) extra+=` | ${P.school} (${className(P.cls)})`; }
+  return t('msg').replace('{n}', who).replace('{map}', l?mapLink(l):'…').replace('{b}', b+extra);
 }
 function trigName(k){ return t({manual:'trig_manual',voice:'trig_voice',ai:'trig_ai',shake:'trig_shake',secret:'trig_secret'}[k]||'trig_manual'); }
 function renderActive(){
@@ -539,19 +624,22 @@ function renderActive(){
 }
 $('copySms').addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText(smsText()); $('copySms').textContent=t('copied'); }catch(e){} });
 $('aCall100').addEventListener('click',()=>call('100')); $('aCall1145').addEventListener('click',()=>call('1145'));
-$('safeForm').addEventListener('submit',e=>{
+$('safeForm').addEventListener('submit',async e=>{
   e.preventDefault(); const p=$('pin').value;
   if (S.duress && p===S.duress){ $('active').hidden=true; $('pin').value=''; return; } // looks cancelled, keeps running
   if (S.pin && p!==S.pin){ $('pinMsg').textContent=t('wrong_pin'); return; }
+  if (!S.pin && S.vault){ try { await openProfile(p, S.vault); } catch(x){ $('pinMsg').textContent=t('wrong_pin'); return; } }
   timers.forEach(clearTimeout); timers=[];
   S.hist.unshift({at:alertRec.at,trig:alertRec.trig,risk:alertRec.risk,status:alertRec.acked?'ack':'safe',by:alertRec.ackBy||''}); save();
-  alertRec=null; $('active').hidden=true; $('guard').hidden=true; $('pin').value=''; $('pinMsg').textContent=''; show(tab);
+  alertRec=null; $('active').hidden=true; $('guard').hidden=true; $('pin').value=''; $('pinMsg').textContent='';
+  if (S.vault && !P) showLock(); else show(tab);
 });
 
 // ---------- guardian view ----------
 $('openGuard').addEventListener('click',()=>{
   const g=$('guard'); g.hidden=false; applyText(g);
-  const who = S.name || (S.lang==='ne'?'तपाईंले सुरक्षा गर्ने व्यक्ति':'Someone you protect');
+  const who = displayName() || (S.lang==='ne'?'तपाईंले सुरक्षा गर्ने व्यक्ति':'Someone you protect');
+  const gp=$('gPhoto'); if (P?.share?.photo && P.photo){ gp.src=P.photo; gp.hidden=false; } else gp.hidden=true;
   $('gTitle').textContent = `${who} — ${S.lang==='ne'?'सहयोग चाहियो!':'needs help!'}`;
   $('gNote').textContent = smsText();
   const l=alertRec?.loc; $('gInfo').textContent = l ? `${l.demo?t('loc_demo'):'GPS ±'+l.acc+' m'}${l.batt!=null?' · '+t('battery')+' '+l.batt+'%':''} · ${trigName(alertRec.trig)}` : '';
@@ -593,50 +681,237 @@ function initHistory(){
     : `<p class="muted">${esc(t('empty_hist'))}</p>`;
 }
 
+// ---------- strings for profile, wizard and security wall ----------
+Object.assign(T.ne, {
+  w_phone:'मोबाइलबाट लगइन', w_phone_sub:'आफ्नो मोबाइल नम्बर हाल्नुहोस्। पुष्टि गर्न ६ अंकको कोड आउँछ।',
+  w_me:'तपाईंको बारेमा', w_me_sub:'फोटो र जन्ममिति। उमेर आफैं निस्कन्छ।',
+  w_family:'परिवार', w_family_sub:'आपतकालमा तपाईंको परिवारलाई चिन्न मद्दत गर्छ।',
+  w_address:'ठेगाना', w_address_sub:'स्थायी र अहिले बस्ने ठेगाना।',
+  w_edu:'पढाइ', w_edu_sub:'कुन कक्षामा र कुन विद्यालयमा।',
+  w_doc:'कागजात', w_doc_sub:'केटी/महिला हो भनी पुष्टि गर्न।',
+  w_wall:'सुरक्षा पर्खाल', w_wall_sub:'तपाईंको जानकारी तपाईंको PIN ले बन्द हुन्छ।',
+  next:'अर्को', finish:'खाता बनाउनुहोस् र लक गर्नुहोस्', choose:'छान्नुहोस्',
+  photo:'तपाईंको फोटो', full_name:'पूरा नाम', gender:'लिङ्ग', g_girl:'केटी', g_woman:'महिला', g_other:'अन्य',
+  dob:'जन्ममिति (ई.सं.)', age_is:'उमेर:', years:'वर्ष',
+  father:'बुवाको नाम', mother:'आमाको नाम', brothers:'दाजुभाइ कति जना', sisters:'दिदीबहिनी कति जना', order:'तपाईं घरमा कतिऔं सन्तान हो?',
+  order_out:'जम्मा {n} सन्तानमध्ये तपाईं {o} नम्बरमा।',
+  perm_addr:'स्थायी ठेगाना', cur_addr:'अहिले बस्ने ठेगाना', province:'प्रदेश', district:'जिल्ला', municipality:'नगरपालिका / गाउँपालिका', ward:'वडा नं.', tole:'टोल / गाउँ', same_addr:'अहिले पनि स्थायी ठेगानामै बस्छु',
+  class:'कति कक्षामा पढ्नुहुन्छ?', school:'अहिलेको विद्यालय / कलेज', prev_school:'पहिले कहाँ कहाँ पढ्नुभयो?', prev_hint:'जस्तै: कक्षा १–५ — श्री जनता आधारभूत विद्यालय',
+  not_studying:'अहिले पढिरहेको छैन', bachelor:'स्नातक', master:'स्नातकोत्तर',
+  wall_title:'🔒 यो जानकारी सार्वजनिक हुँदैन', wall_body:'सबै जानकारी तपाईंकै फोनमा AES-256 इन्क्रिप्सनले तपाईंको PIN बाट बन्द हुन्छ। PIN बिना कसैले — एडमिनले पनि — पढ्न सक्दैन। आपतकालमा तपाईंले छानेका कुरा मात्र तपाईंका विश्वासिला सम्पर्कलाई जान्छ।',
+  app_pin:'नयाँ PIN (४–६ अंक)', app_pin2:'PIN फेरि', share_title:'आपतकालमा सम्पर्कलाई के देखाउने?', share_sub:'बाँकी सबै तपाईंकै फोनमा बन्द रहन्छ।',
+  sh_name:'नाम', sh_photo:'फोटो', sh_age:'उमेर', sh_cur:'अहिले बस्ने ठेगाना', sh_parents:'बुवा-आमाको नाम', sh_school:'विद्यालय र कक्षा',
+  e_phone_code:'पहिले कोड पठाएर सही कोड हाल्नुहोस्।', e_full_name:'पूरा नाम हाल्नुहोस्।', e_gender:'लिङ्ग छान्नुहोस्।', e_gender_other:'GPVC केटी र महिलाको सुरक्षाका लागि बनेको हो।', e_dob:'सही जन्ममिति हाल्नुहोस्।',
+  e_parents:'बुवा वा आमाको कम्तीमा एउटा नाम हाल्नुहोस्।', e_order:'सन्तान नम्बर दाजुभाइ+दिदीबहिनी+१ भन्दा बढी हुन सक्दैन।', e_addr:'प्रदेश, जिल्ला, पालिका र वडा भर्नुहोस्।', e_class:'कक्षा छान्नुहोस्।',
+  e_pin:'PIN ४ देखि ६ अंकको हुनुपर्छ।', e_pin2:'दुवै PIN मिलेनन्।', e_weak:'1234, 0000 जस्तो सजिलो PIN नराख्नुहोस्।',
+  lock_sub:'तपाईंको जानकारी बन्द छ। खोल्न PIN हाल्नुहोस्।', enter_pin:'PIN', unlock:'खोल्नुहोस्', sos_now:'SOS — PIN बिना तुरुन्त',
+  forgot:'PIN बिर्सनुभयो? खाता मेटाएर फेरि बनाउनुहोस्', forgot_confirm:'फेरि थिच्नुहोस् — सबै जानकारी स्थायी रूपमा मेटिन्छ।',
+  wrong_left:'PIN मिलेन। अझै {n} पटक।', locked_for:'धेरै पटक गलत भयो। {s} सेकेन्ड पर्खनुहोस्।',
+  locked_note:'🔒 इन्क्रिप्ट गरिएको — तपाईंको फोनमा मात्र', edit_profile:'प्रोफाइल सच्याउनुहोस्', lock_now:'अहिले लक गर्नुहोस्', delete_acct:'खाता र सबै जानकारी मेटाउनुहोस्', del_confirm:'फेरि थिच्नुहोस् — सबै मेटिन्छ।',
+  f_phone:'मोबाइल', f_gender:'लिङ्ग', f_dob:'जन्ममिति', f_age:'उमेर', f_parents:'बुवा / आमा', f_sib:'दाजुभाइ / दिदीबहिनी', f_order:'सन्तान नम्बर', f_perm:'स्थायी', f_cur:'अहिले', f_class:'कक्षा', f_school:'विद्यालय', f_prev:'पहिलेको पढाइ', f_doc:'कागजात'
+});
+Object.assign(T.en, {
+  w_phone:'Mobile login', w_phone_sub:'Enter your mobile number. A 6-digit code confirms it.',
+  w_me:'About you', w_me_sub:'Photo and date of birth. Your age is worked out for you.',
+  w_family:'Family', w_family_sub:'Helps people recognise your family in an emergency.',
+  w_address:'Address', w_address_sub:'Permanent and current address.',
+  w_edu:'Education', w_edu_sub:'Which class and which school.',
+  w_doc:'Document', w_doc_sub:'To confirm you are a girl or woman.',
+  w_wall:'Security wall', w_wall_sub:'Your information is locked with your PIN.',
+  next:'Next', finish:'Create account and lock', choose:'Choose',
+  photo:'Your photo', full_name:'Full name', gender:'Gender', g_girl:'Girl', g_woman:'Woman', g_other:'Other',
+  dob:'Date of birth (AD)', age_is:'Age:', years:'years',
+  father:"Father's name", mother:"Mother's name", brothers:'Brothers', sisters:'Sisters', order:'Which child are you (1st, 2nd…)?',
+  order_out:'You are number {o} of {n} children.',
+  perm_addr:'Permanent address', cur_addr:'Current address', province:'Province', district:'District', municipality:'Municipality / rural municipality', ward:'Ward no.', tole:'Tole / village', same_addr:'I live at my permanent address',
+  class:'Which class do you study in?', school:'Current school / college', prev_school:'Where did you study before?', prev_hint:'e.g. Class 1–5 — Shree Janata Basic School',
+  not_studying:'Not studying now', bachelor:"Bachelor's", master:"Master's",
+  wall_title:'🔒 None of this is ever public', wall_body:'Everything is locked on your phone with AES-256 encryption from your PIN. Without the PIN nobody — not even an admin — can read it. In an emergency only what you choose goes to your trusted contacts.',
+  app_pin:'New PIN (4–6 digits)', app_pin2:'PIN again', share_title:'What may your contacts see in an emergency?', share_sub:'Everything else stays locked on your phone.',
+  sh_name:'Name', sh_photo:'Photo', sh_age:'Age', sh_cur:'Current address', sh_parents:"Parents' names", sh_school:'School and class',
+  e_phone_code:'Send a code first and enter it correctly.', e_full_name:'Enter your full name.', e_gender:'Choose your gender.', e_gender_other:'GPVC is made for the safety of girls and women.', e_dob:'Enter a valid date of birth.',
+  e_parents:"Enter at least one parent's name.", e_order:'Child number cannot be more than brothers + sisters + 1.', e_addr:'Fill in province, district, municipality and ward.', e_class:'Choose your class.',
+  e_pin:'PIN must be 4 to 6 digits.', e_pin2:'The two PINs do not match.', e_weak:'Avoid easy PINs like 1234 or 0000.',
+  lock_sub:'Your information is locked. Enter your PIN to open it.', enter_pin:'PIN', unlock:'Unlock', sos_now:'SOS — now, no PIN',
+  forgot:'Forgot PIN? Delete the account and start again', forgot_confirm:'Tap again — everything will be deleted for good.',
+  wrong_left:'Wrong PIN. {n} tries left.', locked_for:'Too many wrong tries. Wait {s} seconds.',
+  locked_note:'🔒 Encrypted — only on your phone', edit_profile:'Edit profile', lock_now:'Lock now', delete_acct:'Delete account and all information', del_confirm:'Tap again — everything will be deleted.',
+  f_phone:'Mobile', f_gender:'Gender', f_dob:'Date of birth', f_age:'Age', f_parents:'Father / mother', f_sib:'Brothers / sisters', f_order:'Child number', f_perm:'Permanent', f_cur:'Current', f_class:'Class', f_school:'School', f_prev:'Earlier schools', f_doc:'Document'
+});
+const PROVINCES=[['koshi','Koshi','कोशी'],['madhesh','Madhesh','मधेश'],['bagmati','Bagmati','बागमती'],['gandaki','Gandaki','गण्डकी'],['lumbini','Lumbini','लुम्बिनी'],['karnali','Karnali','कर्णाली'],['sudur','Sudurpashchim','सुदूरपश्चिम']];
+const CLASSES=['nursery','lkg','ukg','1','2','3','4','5','6','7','8','9','10','11','12','bachelor','master','none'];
+const className = c => ({nursery:'Nursery',lkg:'LKG',ukg:'UKG',bachelor:t('bachelor'),master:t('master'),none:t('not_studying')}[c] || (S.lang==='ne'?'कक्षा ':'Class ')+c);
+const provName = v => { const p=PROVINCES.find(x=>x[0]===v); return p ? (S.lang==='ne'?p[2]:p[1]) : ''; };
+
+// ---------- security wall: AES-GCM with a key derived from the PIN ----------
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+async function deriveKey(pin, salt){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:200000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function sealProfile(pin, profile){
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(pin, salt);
+  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, new TextEncoder().encode(JSON.stringify(profile)));
+  return {salt:b64(salt), iv:b64(iv), ct:b64(ct), v:1};
+}
+async function openProfile(pin, vault){
+  const key = await deriveKey(pin, unb64(vault.salt));
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(vault.iv)}, key, unb64(vault.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+let P = null, sessionPin = null;   // decrypted profile, only in memory while unlocked
+
+function ageFrom(dob){
+  if(!dob) return null; const [y,m,d]=dob.split('-').map(Number); if(!y) return null;
+  const now=new Date(); let a=now.getFullYear()-y; if(now.getMonth()+1<m || (now.getMonth()+1===m && now.getDate()<d)) a--;
+  return a>=0 && a<120 ? a : null;
+}
+function addrText(a){ if(!a) return ''; return [a.tole, a.mun && (a.mun+(a.ward?'-'+a.ward:'')), a.dist, provName(a.prov)].filter(Boolean).join(', '); }
+const displayName = () => (P && P.share?.name && P.name) || S.name || '';
+
+// ---------- wizard ----------
+const STEPS=['phone','me','family','address','edu','doc','wall'];
+let step=0, otp='', phoneOk=false, editing=false;
+function fillSelects(){
+  const opts = (sel, list, cur) => { $(sel).innerHTML = `<option value="">${esc(t('choose'))}</option>` + list.map(x=>`<option value="${esc(x[0])}">${esc(S.lang==='ne'?x[2]:x[1])}</option>`).join(''); if(cur) $(sel).value=cur; };
+  opts('aProv', PROVINCES, $('aProv').value); opts('cProv', PROVINCES, $('cProv').value);
+  const c=$('eClass').value; $('eClass').innerHTML = `<option value="">${esc(t('choose'))}</option>` + CLASSES.map(x=>`<option value="${x}">${esc(className(x))}</option>`).join(''); if(c) $('eClass').value=c;
+  const shares=['name','photo','age','cur','parents','school'];
+  const cur = P?.share || {name:true, photo:true, age:true, cur:true, parents:false, school:false};
+  const had = {}; shares.forEach(k=>{ const e=$('sh_'+k); had[k] = e ? e.checked : cur[k]; });
+  $('shareList').innerHTML = shares.map(k=>`<div class="check"><input type="checkbox" id="sh_${k}" ${had[k]?'checked':''}><label for="sh_${k}">${esc(t('sh_'+k))}</label></div>`).join('');
+}
+function showWizard(at, edit){
+  editing=!!edit; step=at||0; const L=$('login'); L.hidden=false; applyText(L); fillSelects();
+  if (edit && P) prefill(P);
+  renderStep();
+}
+function renderStep(){
+  const name=STEPS[step];
+  document.querySelectorAll('#login section').forEach(s=>s.hidden = s.dataset.step!==name);
+  $('prog').innerHTML = STEPS.map((_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('');
+  $('wTitle').textContent = t('w_'+name); $('wSub').textContent = t('w_'+name+'_sub');
+  $('wNext').textContent = step===STEPS.length-1 ? t('finish') : t('next');
+  $('wBack').disabled = step===0 || (editing && step===1);
+  $('wErr').textContent=''; window.scrollTo?.(0,0); $('login').scrollTop=0;
+}
+function prefill(p){
+  const set=(id,v)=>{ if($(id)) $(id).value = v ?? ''; };
+  set('lPhone',p.phone); set('pName',p.name); set('pGender',p.gender); set('pDob',p.dob); set('pFather',p.father); set('pMother',p.mother);
+  set('pBrothers',p.brothers); set('pSisters',p.sisters); set('pOrder',p.order);
+  ['prov','dist','mun','ward','tole'].forEach(k=>{ set('a'+k[0].toUpperCase()+k.slice(1),p.perm?.[k]); set('c'+k[0].toUpperCase()+k.slice(1),p.cur?.[k]); });
+  $('aSame').checked=!!p.same; $('curBox').hidden=!!p.same;
+  set('eClass',p.cls); set('eSchool',p.school); set('ePrev',p.prev); set('lDoc',p.doc);
+  if (p.photo){ $('pPhotoPrev').src=p.photo; } photoData=p.photo||'';
+  phoneOk=true; updateAge(); updateOrder();
+}
+let photoData='';
+$('pPhoto').addEventListener('change',()=>{
+  const f=$('pPhoto').files[0]; if(!f) return; const r=new FileReader();
+  r.onload=()=>{ const img=new Image(); img.onload=()=>{ try{ const c=document.createElement('canvas'), s=Math.min(1,360/Math.max(img.width,img.height)); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s); const x=c.getContext('2d'); x.drawImage(img,0,0,c.width,c.height); photoData=c.toDataURL('image/jpeg',.8); }catch(e){ photoData=r.result; } $('pPhotoPrev').src=photoData; }; img.onerror=()=>{ photoData=r.result; $('pPhotoPrev').src=photoData; }; img.src=r.result; };
+  r.readAsDataURL(f);
+});
+function updateAge(){ const a=ageFrom($('pDob').value); $('ageOut').textContent = a==null ? '—' : `${a} ${t('years')}`; }
+$('pDob').addEventListener('input',updateAge); $('pDob').addEventListener('change',updateAge);
+function updateOrder(){ const b=+$('pBrothers').value||0, s=+$('pSisters').value||0, o=+$('pOrder').value||0; $('orderOut').textContent = o ? t('order_out').replace('{n}',b+s+1).replace('{o}',o) : ''; }
+['pBrothers','pSisters','pOrder'].forEach(id=>$(id).addEventListener('input',updateOrder));
+$('aSame').addEventListener('change',()=>{ $('curBox').hidden=$('aSame').checked; });
+$('sendCode').addEventListener('click',()=>{
+  const ph=$('lPhone').value.replace(/[^0-9]/g,'').replace(/^977/,'');
+  if(!/^9[78]\d{8}$/.test(ph)){ $('wErr').textContent=t('e_phone'); return; }
+  otp=String(Math.floor(100000+Math.random()*900000)); $('demoCode').textContent=`${t('demo_code')} ${otp}`;
+  $('otpArea').hidden=false; $('wErr').textContent=''; $('otpBox').value=''; try{$('otpBox').focus();}catch(e){}
+});
+$('lDoc').addEventListener('change',()=>{ $('vidBox').hidden = $('lDoc').value!=='parent'; });
+$('lVid').addEventListener('change',()=>{ const f=$('lVid').files[0], v=$('vidPrev'); if(!f){v.hidden=true;return;} try{ v.src=URL.createObjectURL(f); v.hidden=false; }catch(e){} });
+$('lId').addEventListener('change',()=>{ const f=$('lId').files[0], im=$('idPrev'); if(!f){im.hidden=true;return;} const r=new FileReader(); r.onload=()=>{ im.src=r.result; im.hidden=false; }; r.readAsDataURL(f); });
+
+function check(name){
+  const v=id=>$(id).value.trim();
+  if(name==='phone'){ if(phoneOk && editing) return ''; if(!otp || $('otpBox').value.trim()!==otp) return 'e_phone_code'; phoneOk=true; return ''; }
+  if(name==='me'){ if(!v('pName')) return 'e_full_name'; if(!v('pGender')) return 'e_gender'; if(v('pGender')==='other') return 'e_gender_other'; if(ageFrom(v('pDob'))==null || new Date(v('pDob'))>new Date()) return 'e_dob'; return ''; }
+  if(name==='family'){ if(!v('pFather') && !v('pMother')) return 'e_parents'; const o=+v('pOrder')||1; if(o > (+v('pBrothers')||0)+(+v('pSisters')||0)+1) return 'e_order'; return ''; }
+  if(name==='address'){ const ok=p=>v(p+'Prov')&&v(p+'Dist')&&v(p+'Mun')&&v(p+'Ward'); if(!ok('a')) return 'e_addr'; if(!$('aSame').checked && !ok('c')) return 'e_addr'; return ''; }
+  if(name==='edu'){ return v('eClass') ? '' : 'e_class'; }
+  if(name==='doc'){ if(editing && P?.docSubmitted && !$('lId').files.length) return ''; if(!$('lId').files.length) return 'e_id';
+    if($('lDoc').value==='parent'){ const f=$('lVid').files[0]; if(!f) return 'e_vid'; if(f.lastModified && Date.now()-f.lastModified>7*864e5) return 'e_vid_old'; } return ''; }
+  if(name==='wall'){ const a=v('wPin'), b=v('wPin2'); if(!/^\d{4,6}$/.test(a)) return 'e_pin'; if(a!==b) return 'e_pin2'; if(/^(\d)\1+$/.test(a)||'0123456789'.includes(a)||'9876543210'.includes(a)) return 'e_weak';
+    if(!$('lGirl').checked) return 'e_girl'; if(!$('lAgree').checked) return 'e_agree'; return ''; }
+  return '';
+}
+function collect(){
+  const v=id=>$(id).value.trim(), addr=p=>({prov:v(p+'Prov'),dist:v(p+'Dist'),mun:v(p+'Mun'),ward:v(p+'Ward'),tole:v(p+'Tole')});
+  const share={}; ['name','photo','age','cur','parents','school'].forEach(k=>share[k]=$('sh_'+k).checked);
+  const perm=addr('a');
+  return {phone:v('lPhone').replace(/[^0-9]/g,'').replace(/^977/,''), name:v('pName'), gender:v('pGender'), dob:v('pDob'), photo:photoData,
+    father:v('pFather'), mother:v('pMother'), brothers:+v('pBrothers')||0, sisters:+v('pSisters')||0, order:+v('pOrder')||1,
+    perm, same:$('aSame').checked, cur:$('aSame').checked?perm:addr('c'), cls:v('eClass'), school:v('eSchool'), prev:v('ePrev'),
+    doc:$('lDoc').value, docSubmitted:true, video:$('lDoc').value==='parent' || !!P?.video, share, girlConfirmed:true, created:P?.created||Date.now(), updated:Date.now()};
+}
+$('wBack').addEventListener('click',()=>{ if(step>0){ step--; renderStep(); } });
+$('wNext').addEventListener('click',async()=>{
+  const e=check(STEPS[step]); $('wErr').textContent = e ? t(e) : ''; if(e) return;
+  if(step<STEPS.length-1){ step++; renderStep(); return; }
+  $('wNext').disabled=true;
+  try {
+    const prof=collect(), pin=$('wPin').value.trim();
+    S.vault = await sealProfile(pin, prof);
+    S.user = {registered:true}; S.lockFails=0; S.lockUntil=0;
+    save(); P=prof; sessionPin=pin;
+    ['wPin','wPin2','lId','lVid','otpBox'].forEach(id=>{ try{$(id).value='';}catch(x){} });
+    $('idPrev').hidden=true; $('vidPrev').hidden=true; $('login').hidden=true; show('home');
+  } catch(err){ $('wErr').textContent = String(err && err.message || err); }
+  $('wNext').disabled=false;
+});
+
+// ---------- lock screen ----------
+function showLock(){
+  P=null; sessionPin=null; const L=$('lock'); L.hidden=false; applyText(L);
+  $('lockPhoto').removeAttribute('src'); $('lockName').textContent='GPVC'; $('lockPin').value=''; $('lockErr').textContent='';
+  $('forgot').dataset.armed=''; $('forgot').textContent=t('forgot');
+}
+$('lockForm').addEventListener('submit',async e=>{
+  e.preventDefault(); const now=Date.now();
+  if (S.lockUntil && now<S.lockUntil){ $('lockErr').textContent=t('locked_for').replace('{s}',Math.ceil((S.lockUntil-now)/1000)); return; }
+  const pin=$('lockPin').value.trim();
+  try { P = await openProfile(pin, S.vault); sessionPin=pin; S.lockFails=0; S.lockUntil=0; save(); $('lock').hidden=true; $('lockPin').value=''; show(tab); }
+  catch(err){ S.lockFails=(S.lockFails||0)+1; const left=5-S.lockFails;
+    if(left<=0){ S.lockUntil=Date.now()+30000*2**Math.min(6,S.lockFails-5); $('lockErr').textContent=t('locked_for').replace('{s}',Math.ceil((S.lockUntil-Date.now())/1000)); }
+    else $('lockErr').textContent=t('wrong_left').replace('{n}',left);
+    save(); $('lockPin').value=''; }
+});
+$('lockSos').addEventListener('click',()=>{ $('lock').hidden=true; trigger('manual',{}); });
+function wipeAccount(){ S.vault=null; S.user=null; S.lockFails=0; S.lockUntil=0; P=null; sessionPin=null; save(); phoneOk=false; otp=''; $('otpArea').hidden=true; }
+$('forgot').addEventListener('click',()=>{ const b=$('forgot'); if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent=t('forgot_confirm'); return; } wipeAccount(); $('lock').hidden=true; showWizard(0); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden && S.vault && P && !alertRec) setTimeout(()=>{ if(document.hidden) showLock(); }, 60000); });
+
 // ---------- settings ----------
 function initSettings(){
-  if (S.user) $('acct').textContent = `${S.user.name} · ${S.user.phone} · ✓ ${t('verified')}${S.user.idSubmitted?' · '+t('id_ok')+(S.user.doc?' ('+t('doc_'+S.user.doc)+')':'')+(S.user.video?' · '+t('vid_ok'):''):''}`;
-  $('logout').onclick=()=>{ S.user=null; save(); showLogin(); };
+  if (P){
+    $('profPhoto').src = P.photo || ''; $('profName').textContent = P.name;
+    const a=ageFrom(P.dob); $('profLine').textContent = [a!=null?`${a} ${t('years')}`:'', className(P.cls), P.phone].filter(Boolean).join(' · ');
+    const rows=[['f_phone',P.phone],['f_gender',t('g_'+P.gender)],['f_dob',P.dob],['f_parents',[P.father,P.mother].filter(Boolean).join(' / ')],['f_sib',`${P.brothers} / ${P.sisters}`],['f_order',P.order],
+      ['f_perm',addrText(P.perm)],['f_cur',addrText(P.cur)],['f_class',className(P.cls)],['f_school',P.school],['f_prev',P.prev],['f_doc',t('doc_'+P.doc)+(P.video?' · '+t('vid_ok'):'')]];
+    $('profDl').innerHTML = rows.filter(r=>r[1]!==''&&r[1]!=null).map(r=>`<dt class="muted">${esc(t(r[0]))}</dt><dd style="margin:0">${esc(r[1])}</dd>`).join('');
+  }
+  $('editProf').onclick=()=>showWizard(1,true);
+  $('lockNow').onclick=()=>showLock();
+  $('delAcct').onclick=()=>{ const b=$('delAcct'); if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent=t('del_confirm'); return; } wipeAccount(); showWizard(0); };
   const bind=(id,key,num)=>{ const e=$(id); e.value=S[key]; e.addEventListener('input',()=>{ S[key]=num?+e.value:e.value; save(); if(id==='sCount') $('sCountV').textContent=e.value; }); };
-  bind('sName','name'); bind('sPhrase','phrase'); bind('sPin','pin'); bind('sDuress','duress'); bind('sCount','cd',true);
+  bind('sPhrase','phrase'); bind('sPin','pin'); bind('sDuress','duress'); bind('sCount','cd',true);
   $('sCountV').textContent=S.cd;
-  $('reset').onclick=()=>{ try{localStorage.removeItem(KEY);}catch(e){} S={lang:S.lang,contacts:SAMPLE,sample:true,hist:[],name:'',phrase:'',pin:'',duress:'',cd:5}; save(); show('settings'); };
+  $('reset').onclick=()=>{ try{localStorage.removeItem(KEY);}catch(e){} S={lang:S.lang,contacts:SAMPLE,sample:true,hist:[],name:'',phrase:'',pin:'',duress:'',cd:5}; P=null; save(); showWizard(0); };
 }
 
 // ---------- shake (where motion sensors are allowed) ----------
 let hits=[];
 try { window.addEventListener('devicemotion',e=>{ const a=e.acceleration; if(!a) return; const m=Math.hypot(a.x||0,a.y||0,a.z||0); const now=Date.now(); if(m<18) return; if(hits.length&&now-hits[hits.length-1]<250) return; hits=hits.filter(x=>now-x<2000); hits.push(now); if(hits.length>=3){ hits=[]; trigger('shake',{shake:true}); } }); } catch(e){}
 
-let otp='';
-function showLogin(){ const L=$('login'); L.hidden=false; $('step1').hidden=false; $('step2').hidden=true; applyText(L); }
-$('step1').addEventListener('submit',e=>{
-  e.preventDefault(); const n=$('lName').value.trim(), ph=$('lPhone').value.replace(/[^0-9]/g,'').replace(/^977/,'');
-  const err = !n ? 'e_name' : !/^9[78]\d{8}$/.test(ph) ? 'e_phone' : !$('lId').files.length ? 'e_id' : !$('lGirl').checked ? 'e_girl' : !$('lAgree').checked ? 'e_agree' : '';
-  let e2 = err;
-  if (!e2 && $('lDoc').value==='parent'){
-    const v=$('lVid').files[0];
-    if (!v) e2='e_vid';
-    else if (v.lastModified && Date.now()-v.lastModified > 7*864e5) e2='e_vid_old';
-  }
-  $('lErr').textContent = e2 ? t(e2) : ''; if (e2) return;
-  otp = String(Math.floor(100000 + Math.random()*900000));
-  $('demoCode').textContent = `${t('demo_code')} ${otp}`;
-  $('step1').hidden=true; $('step2').hidden=false; applyText($('step2')); $('otpBox').value=''; $('otpBox').focus();
-});
-$('step2').addEventListener('submit',e=>{
-  e.preventDefault();
-  if ($('otpBox').value.trim()!==otp){ $('oErr').textContent=t('e_code'); return; }
-  const n=$('lName').value.trim(), ph=$('lPhone').value.replace(/[^0-9]/g,'').replace(/^977/,'');
-  S.user={name:n, phone:ph, girl:true, idSubmitted:true, doc:$('lDoc').value, video:$('lDoc').value==='parent', at:Date.now()}; $('lVid').value=''; $('vidPrev').removeAttribute('src'); $('vidPrev').hidden=true; $('idPrev').src=''; $('idPrev').hidden=true; $('lId').value=''; if(!S.name) S.name=n; save();
-  $('login').hidden=true; $('oErr').textContent=''; show('home');
-});
-$('lDoc').addEventListener('change',()=>{ $('vidBox').hidden = $('lDoc').value!=='parent'; applyText($('vidBox')); });
-$('lVid').addEventListener('change',()=>{ const f=$('lVid').files[0], v=$('vidPrev'); if(!f){v.hidden=true;return;} v.src=URL.createObjectURL(f); v.hidden=false; });
-$('lId').addEventListener('change',()=>{ const f=$('lId').files[0], im=$('idPrev'); if(!f){im.hidden=true;return;} const r=new FileReader(); r.onload=()=>{ im.src=r.result; im.hidden=false; }; r.readAsDataURL(f); });
-$('back').addEventListener('click',()=>{ $('step2').hidden=true; $('step1').hidden=false; });
-
 $('lang').value=S.lang; document.documentElement.lang=S.lang; applyText(document); show('home');
-if (!S.user) showLogin();
+if (S.vault) showLock(); else showWizard(0);
+
 }
 </script>
 </body>
