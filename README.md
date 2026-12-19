@@ -70,6 +70,21 @@ gpvc/
   sign-in, create Firestore, publish the rules, deploy the backend to Cloud Run, generate the admin
   dashboard config, and build an Android APK and iOS app already connected to your server.
 
+## Registration and security wall (added)
+
+* **Mobile login** with a real SMS code (Firebase Phone Auth, needs the Firebase project connected; without it
+  she can continue offline and the number is marked "not verified").
+* **7-step profile**: photo, name, gender (girls and women only), date of birth → age, father's and mother's
+  names, brothers, sisters and birth order, permanent and current address (province, district, municipality,
+  ward, tole), class, current and earlier schools, and a document (citizenship, birth certificate, student ID,
+  national ID, or a parent's ID plus a fresh camera video of her with both parents).
+* **Security wall**: the whole profile is encrypted on the phone with AES-256-GCM using a key derived from her
+  4–6 digit PIN (PBKDF2-HMAC-SHA256, 150 000 rounds). Weak PINs are refused; 5 wrong tries lock it with growing
+  waits; the app locks itself after a minute in the background; the lock screen shows no name or photo but
+  keeps SOS working without the PIN. Document photos and videos are only checked, never stored.
+* In an emergency only the fields she ticks (name, age, current address, parents, school) go to her trusted
+  contacts. Admins never see them.
+
 ## Run it
 
 ### 1. Backend (local)
