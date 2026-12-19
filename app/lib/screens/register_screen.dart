@@ -343,7 +343,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       );
 
-  Widget _check(bool v, String label, ValueChanged<bool> on) => Card(
+  Widget _tick(bool v, String label, ValueChanged<bool> on) => Card(
         child: CheckboxListTile(
           value: v,
           onChanged: (x) => setState(() => on(x ?? false)),
@@ -471,7 +471,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           const SizedBox(height: 8),
           _provinceBox(p.permanent.province, (v) => p.permanent.province = v),
           ..._addressFields(perm),
-          _check(p.sameAddress, 'same_addr', (v) => p.sameAddress = v),
+          _tick(p.sameAddress, 'same_addr', (v) => p.sameAddress = v),
           if (!p.sameAddress) ...[
             const SizedBox(height: 10),
             Text(t('cur_addr'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
@@ -541,15 +541,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
             Expanded(child: _field(pin2, 'app_pin2', type: TextInputType.number, obscure: true, maxLength: 6)),
           ]),
           Text(t('share_title'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-          _check(sh.name, 'sh_name', (v) => sh.name = v),
-          _check(sh.photo, 'sh_photo', (v) => sh.photo = v),
-          _check(sh.age, 'sh_age', (v) => sh.age = v),
-          _check(sh.currentAddress, 'sh_cur', (v) => sh.currentAddress = v),
-          _check(sh.parents, 'sh_parents', (v) => sh.parents = v),
-          _check(sh.school, 'sh_school', (v) => sh.school = v),
+          _tick(sh.name, 'sh_name', (v) => sh.name = v),
+          _tick(sh.photo, 'sh_photo', (v) => sh.photo = v),
+          _tick(sh.age, 'sh_age', (v) => sh.age = v),
+          _tick(sh.currentAddress, 'sh_cur', (v) => sh.currentAddress = v),
+          _tick(sh.parents, 'sh_parents', (v) => sh.parents = v),
+          _tick(sh.school, 'sh_school', (v) => sh.school = v),
           const SizedBox(height: 8),
-          _check(girl, 'girl_confirm', (v) => girl = v),
-          _check(agree, 'agree', (v) => agree = v),
+          _tick(girl, 'girl_confirm', (v) => girl = v),
+          _tick(agree, 'agree', (v) => agree = v),
         ];
     }
     return const [];
