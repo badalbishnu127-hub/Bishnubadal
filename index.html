@@ -134,11 +134,17 @@ pre.msg{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:
     <label for="lName" data-t="name"></label><input id="lName" autocomplete="name" required>
     <label for="lPhone" data-t="phone"></label><input id="lPhone" inputmode="tel" autocomplete="tel" placeholder="98XXXXXXXX" required>
     <label for="lDoc" data-t="doc_type"></label>
-    <select id="lDoc"><option value="cit" data-t="doc_cit"></option><option value="birth" data-t="doc_birth"></option><option value="student" data-t="doc_student"></option><option value="nid" data-t="doc_nid"></option><option value="other" data-t="doc_other"></option></select>
+    <select id="lDoc"><option value="cit" data-t="doc_cit"></option><option value="birth" data-t="doc_birth"></option><option value="student" data-t="doc_student"></option><option value="nid" data-t="doc_nid"></option><option value="parent" data-t="doc_parent"></option><option value="other" data-t="doc_other"></option></select>
     <label for="lId" data-t="id_label"></label>
     <div class="small muted" data-t="id_help"></div>
     <input id="lId" type="file" accept="image/*" capture="environment" style="margin-top:6px">
     <img id="idPrev" alt="" hidden style="margin-top:8px;max-width:100%;max-height:180px;border-radius:12px">
+    <div id="vidBox" hidden>
+      <label for="lVid" data-t="vid_label"></label>
+      <div class="small muted" data-t="vid_help"></div>
+      <input id="lVid" type="file" accept="video/*" capture="user" style="margin-top:6px">
+      <video id="vidPrev" hidden controls playsinline muted style="margin-top:8px;max-width:100%;max-height:220px;border-radius:12px"></video>
+    </div>
     <div class="check"><input type="checkbox" id="lGirl"><label for="lGirl" style="margin:0;font-weight:400" data-t="girl_confirm"></label></div>
     <div class="check"><input type="checkbox" id="lAgree"><label for="lAgree" style="margin:0;font-weight:400" data-t="agree"></label></div>
     <div class="err" id="lErr"></div>
@@ -278,7 +284,7 @@ const T = {
   send_code:'कोड पठाउनुहोस्', code_sent:'तपाईंको फोनमा ६ अंकको कोड पठाइयो।', enter_code:'कोड हाल्नुहोस्', verify:'पुष्टि गर्नुहोस्', back:'पछाडि',
   demo_code:'डेमो: SMS जाँदैन, कोड यो हो —', e_name:'नाम हाल्नुहोस्।', e_phone:'सही मोबाइल नम्बर हाल्नुहोस् (९८/९७ बाट सुरु हुने १० अंक)।', e_girl:'GPVC केटी र महिलाका लागि हो — पुष्टि गर्नुहोस्।', e_agree:'सहमति चाहिन्छ।', e_code:'कोड मिलेन।',
   account:'मेरो खाता', verified:'पुष्टि भएको', logout:'लग आउट',
-  doc_type:'कागजात छान्नुहोस्', doc_cit:'नागरिकता', doc_birth:'जन्मदर्ता प्रमाणपत्र (नागरिकता नभए)', doc_student:'विद्यार्थी परिचयपत्र', doc_nid:'राष्ट्रिय परिचयपत्र', doc_other:'अरू परिचयपत्र', id_label:'कागजातको फोटो', id_help:'केटी/महिला हो भनी पुष्टि गर्न। डेमोमा फोटो कहीँ सेभ वा पठाइँदैन। असली एपमा एडमिनले जाँचेपछि मेटाइन्छ।', e_id:'कागजातको फोटो छान्नुहोस्।', id_ok:'कागजात बुझाइएको'
+  doc_type:'कागजात छान्नुहोस्', doc_cit:'नागरिकता', doc_birth:'जन्मदर्ता प्रमाणपत्र (नागरिकता नभए)', doc_student:'विद्यार्थी परिचयपत्र', doc_nid:'राष्ट्रिय परिचयपत्र', doc_other:'अरू परिचयपत्र', doc_parent:'बुवा वा आमाको परिचयपत्र (जन्मदर्ता पनि नभए)', vid_label:'हालै खिचेको भिडियो — तपाईं र बुवा-आमा तीनै जना', vid_help:'तीनै जनाको अनुहार देखिने, ५–१५ सेकेन्डको भिडियो। बुवा/आमाले "यो हाम्रो छोरी हो" भन्नुहोस्। डेमोमा भिडियो कहीँ सेभ वा पठाइँदैन।', e_vid:'बुवा-आमासहित तीन जनाको भिडियो छान्नुहोस्।', e_vid_old:'भिडियो पुरानो देखियो — अहिले नयाँ खिच्नुहोस्।', vid_ok:'भिडियो बुझाइएको', id_label:'कागजातको फोटो', id_help:'केटी/महिला हो भनी पुष्टि गर्न। डेमोमा फोटो कहीँ सेभ वा पठाइँदैन। असली एपमा एडमिनले जाँचेपछि मेटाइन्छ।', e_id:'कागजातको फोटो छान्नुहोस्।', id_ok:'कागजात बुझाइएको'
  },
  en: {
   tagline:'YOUR VOICE. YOUR SAFETY. YOUR POWER.',
@@ -314,7 +320,7 @@ const T = {
   send_code:'Send code', code_sent:'A 6-digit code was sent to your phone.', enter_code:'Enter code', verify:'Verify', back:'Back',
   demo_code:'Demo: no SMS is sent, your code is —', e_name:'Enter your name.', e_phone:'Enter a valid mobile number (10 digits starting 98/97).', e_girl:'GPVC is for girls and women — please confirm.', e_agree:'Your agreement is needed.', e_code:'Wrong code.',
   account:'My account', verified:'verified', logout:'Log out',
-  doc_type:'Choose a document', doc_cit:'Citizenship', doc_birth:'Birth certificate (if no citizenship)', doc_student:'Student ID', doc_nid:'National ID card', doc_other:'Other ID', id_label:'Photo of the document', id_help:'To confirm you are a girl or woman. In this demo the photo is never saved or sent. In the real app it is deleted after an admin checks it.', e_id:'Choose a photo of the document.', id_ok:'document submitted'
+  doc_type:'Choose a document', doc_cit:'Citizenship', doc_birth:'Birth certificate (if no citizenship)', doc_student:'Student ID', doc_nid:'National ID card', doc_other:'Other ID', doc_parent:"Father's or mother's ID (if no birth certificate)", vid_label:'Recent video — you and your father and mother, all three', vid_help:'5–15 seconds, all three faces visible. A parent says "This is our daughter". In this demo the video is never saved or sent.', e_vid:'Choose a video of you with your parents (three people).', e_vid_old:'This video looks old — please record a new one now.', vid_ok:'video submitted', id_label:'Photo of the document', id_help:'To confirm you are a girl or woman. In this demo the photo is never saved or sent. In the real app it is deleted after an admin checks it.', e_id:'Choose a photo of the document.', id_ok:'document submitted'
  }
 };
 const HELP = [
@@ -589,7 +595,7 @@ function initHistory(){
 
 // ---------- settings ----------
 function initSettings(){
-  if (S.user) $('acct').textContent = `${S.user.name} · ${S.user.phone} · ✓ ${t('verified')}${S.user.idSubmitted?' · '+t('id_ok')+(S.user.doc?' ('+t('doc_'+S.user.doc)+')':''):''}`;
+  if (S.user) $('acct').textContent = `${S.user.name} · ${S.user.phone} · ✓ ${t('verified')}${S.user.idSubmitted?' · '+t('id_ok')+(S.user.doc?' ('+t('doc_'+S.user.doc)+')':'')+(S.user.video?' · '+t('vid_ok'):''):''}`;
   $('logout').onclick=()=>{ S.user=null; save(); showLogin(); };
   const bind=(id,key,num)=>{ const e=$(id); e.value=S[key]; e.addEventListener('input',()=>{ S[key]=num?+e.value:e.value; save(); if(id==='sCount') $('sCountV').textContent=e.value; }); };
   bind('sName','name'); bind('sPhrase','phrase'); bind('sPin','pin'); bind('sDuress','duress'); bind('sCount','cd',true);
@@ -606,7 +612,13 @@ function showLogin(){ const L=$('login'); L.hidden=false; $('step1').hidden=fals
 $('step1').addEventListener('submit',e=>{
   e.preventDefault(); const n=$('lName').value.trim(), ph=$('lPhone').value.replace(/[^0-9]/g,'').replace(/^977/,'');
   const err = !n ? 'e_name' : !/^9[78]\d{8}$/.test(ph) ? 'e_phone' : !$('lId').files.length ? 'e_id' : !$('lGirl').checked ? 'e_girl' : !$('lAgree').checked ? 'e_agree' : '';
-  $('lErr').textContent = err ? t(err) : ''; if (err) return;
+  let e2 = err;
+  if (!e2 && $('lDoc').value==='parent'){
+    const v=$('lVid').files[0];
+    if (!v) e2='e_vid';
+    else if (v.lastModified && Date.now()-v.lastModified > 7*864e5) e2='e_vid_old';
+  }
+  $('lErr').textContent = e2 ? t(e2) : ''; if (e2) return;
   otp = String(Math.floor(100000 + Math.random()*900000));
   $('demoCode').textContent = `${t('demo_code')} ${otp}`;
   $('step1').hidden=true; $('step2').hidden=false; applyText($('step2')); $('otpBox').value=''; $('otpBox').focus();
@@ -615,9 +627,11 @@ $('step2').addEventListener('submit',e=>{
   e.preventDefault();
   if ($('otpBox').value.trim()!==otp){ $('oErr').textContent=t('e_code'); return; }
   const n=$('lName').value.trim(), ph=$('lPhone').value.replace(/[^0-9]/g,'').replace(/^977/,'');
-  S.user={name:n, phone:ph, girl:true, idSubmitted:true, doc:$('lDoc').value, at:Date.now()}; $('idPrev').src=''; $('idPrev').hidden=true; $('lId').value=''; if(!S.name) S.name=n; save();
+  S.user={name:n, phone:ph, girl:true, idSubmitted:true, doc:$('lDoc').value, video:$('lDoc').value==='parent', at:Date.now()}; $('lVid').value=''; $('vidPrev').removeAttribute('src'); $('vidPrev').hidden=true; $('idPrev').src=''; $('idPrev').hidden=true; $('lId').value=''; if(!S.name) S.name=n; save();
   $('login').hidden=true; $('oErr').textContent=''; show('home');
 });
+$('lDoc').addEventListener('change',()=>{ $('vidBox').hidden = $('lDoc').value!=='parent'; applyText($('vidBox')); });
+$('lVid').addEventListener('change',()=>{ const f=$('lVid').files[0], v=$('vidPrev'); if(!f){v.hidden=true;return;} v.src=URL.createObjectURL(f); v.hidden=false; });
 $('lId').addEventListener('change',()=>{ const f=$('lId').files[0], im=$('idPrev'); if(!f){im.hidden=true;return;} const r=new FileReader(); r.onload=()=>{ im.src=r.result; im.hidden=false; }; r.readAsDataURL(f); });
 $('back').addEventListener('click',()=>{ $('step2').hidden=true; $('step1').hidden=false; });
 
