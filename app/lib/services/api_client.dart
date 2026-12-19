@@ -49,6 +49,7 @@ class ApiClient {
     required List<TrustedContact> contacts,
     LocationFix? location,
     required String language,
+    String person = '',
   }) =>
       _post('/v1/alerts', {
         'trigger': trigger.api,
@@ -57,6 +58,7 @@ class ApiClient {
         if (location != null) 'location': location.toJson(),
         'country': 'NP',
         'language': language,
+        if (person.isNotEmpty) 'person': person,
       });
 
   Future<void> sendLocation(String alertId, LocationFix fix) async {

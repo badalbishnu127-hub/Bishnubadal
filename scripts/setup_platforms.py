@@ -210,6 +210,10 @@ def patch_ios():
             "GPVC listens for your emergency words only while voice protection is on. Audio never leaves your phone.",
         "NSSpeechRecognitionUsageDescription":
             "GPVC recognises emergency phrases such as \"GPVC help\" to alert your trusted contacts.",
+        "NSCameraUsageDescription":
+            "GPVC uses the camera for your profile photo and to confirm your document. Nothing is uploaded.",
+        "NSPhotoLibraryUsageDescription":
+            "Choose a profile photo. It stays encrypted on your phone.",
         "NSLocationWhenInUseUsageDescription":
             "Your location is shared with your trusted contacts only during an emergency.",
     }

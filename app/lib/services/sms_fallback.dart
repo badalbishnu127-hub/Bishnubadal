@@ -11,13 +11,15 @@ import '../models/models.dart';
 /// open the SMS app with every contact and the message already filled in —
 /// the user taps Send once. When the backend is online it sends the SMS itself.
 class SmsFallback {
-  static String message(LocationFix? fix, String language) {
+  static String message(LocationFix? fix, String language, {String name = '', String extra = ''}) {
     final link = fix?.mapLink ?? (language == 'ne' ? '(स्थान उपलब्ध छैन)' : '(location unavailable)');
     final battery = fix?.batteryPct != null ? ' | Battery ${fix!.batteryPct}%' : '';
+    final more = extra.isEmpty ? '' : ' | $extra';
+    final who = name.trim();
     return language == 'ne'
-        ? 'GPVC आपतकाल! मलाई तुरुन्त सहयोग चाहियो। मेरो स्थान: $link$battery. '
+        ? 'GPVC आपतकाल! ${who.isEmpty ? 'मलाई' : '$who लाई'} तुरुन्त सहयोग चाहियो। स्थान: $link$battery$more. '
             'आवश्यक भए प्रहरी 100 वा महिला हेल्पलाइन 1145 मा फोन गर्नुहोस्।'
-        : 'GPVC EMERGENCY! I need help now. My location: $link$battery. '
+        : 'GPVC EMERGENCY! ${who.isEmpty ? 'I need' : '$who needs'} help now. Location: $link$battery$more. '
             'If needed call Police 100 or Women Helpline 1145.';
   }
 

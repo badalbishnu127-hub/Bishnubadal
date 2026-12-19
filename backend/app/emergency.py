@@ -32,8 +32,11 @@ def _message(alert: Alert, ack_url: str) -> str:
     pol = policy_for(alert.country)
     tpl = MESSAGES.get(alert.language, MESSAGES["en"])
     last = alert.locations[-1] if alert.locations else None
-    return tpl.format(map=map_link(last), ack=ack_url, police=pol.police,
+    text = tpl.format(map=map_link(last), ack=ack_url, police=pol.police,
                       women=pol.women_helpline or pol.police)
+    if alert.person:
+        text = f"{alert.person.strip()} — {text}"
+    return text
 
 
 def _notify_tier(store: Store, alert: Alert, level: int) -> int:
@@ -69,6 +72,7 @@ def create_alert(store: Store, uid: str, req: AlertCreate) -> Alert:
         id=new_id(), uid=uid, trigger=req.trigger, risk=a.risk, confidence=a.confidence,
         reasons=a.reasons, country=req.country.upper(), language=req.language,
         contacts=req.contacts, locations=[req.location] if req.location else [],
+        person=(req.person or None),
     )
     if not a.should_alert:
         # Logged for false-positive monitoring, nobody is contacted.

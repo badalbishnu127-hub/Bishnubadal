@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
+import '../models/profile.dart';
 import '../services/app_state.dart';
 import '../theme.dart';
+import 'register_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   final AppState state;
@@ -53,15 +57,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
         ),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.badge_outlined),
-            title: Text(s.t('my_name')),
-            subtitle: Text(st.myName.isEmpty ? '—' : st.myName),
-            onTap: () => _text(context, s.t('my_name'), st.myName,
-                (v) => state.updateSettings((x) => x.myName = v)),
-          ),
-        ),
+        if (state.profile != null) _ProfileCard(state: state, profile: state.profile!),
         Card(
           child: ListTile(
             leading: const Icon(Icons.record_voice_over),
@@ -164,6 +160,89 @@ class SettingsScreen extends StatelessWidget {
         const SizedBox(height: 16),
         const Center(child: Text('GPVC v0.1.0 (MVP)', style: TextStyle(color: C.text2))),
       ]),
+    );
+  }
+}
+
+
+class _ProfileCard extends StatelessWidget {
+  final AppState state;
+  final Profile profile;
+  const _ProfileCard({required this.state, required this.profile});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = state.s;
+    final p = profile;
+    String cls(String c) => switch (c) {
+          'nursery' => 'Nursery',
+          'lkg' => 'LKG',
+          'ukg' => 'UKG',
+          'bachelor' => s.t('bachelor'),
+          'master' => s.t('master'),
+          'none' => s.t('not_studying'),
+          _ => '${s.ne ? 'कक्षा' : 'Class'} $c',
+        };
+    final dob = p.dob == null
+        ? ''
+        : '${p.dob!.year}-${p.dob!.month.toString().padLeft(2, '0')}-${p.dob!.day.toString().padLeft(2, '0')}';
+    final rows = <List<String>>[
+      [s.t('phone'), p.phone + (p.phoneVerified ? ' ✓' : ' (${s.t('not_verified')})')],
+      [s.t('gender'), s.t('g_${p.gender}')],
+      [s.t('dob'), dob],
+      ['${s.t('father')} / ${s.t('mother')}', [p.father, p.mother].where((e) => e.isNotEmpty).join(' / ')],
+      ['${s.t('brothers')} / ${s.t('sisters')}', '${p.brothers} / ${p.sisters}'],
+      [s.t('order'), '${p.birthOrder}'],
+      [s.t('perm_addr'), p.permanent.text(state.provinceName)],
+      [s.t('cur_addr'), p.livingAt.text(state.provinceName)],
+      [s.t('class'), cls(p.classLevel)],
+      [s.t('school'), p.school],
+      [s.t('prev_school'), p.previousSchools],
+      [s.t('doc_type'), s.t('doc_${p.documentType}') + (p.familyVideoSubmitted ? ' + video' : '')],
+    ].where((r) => r[1].trim().isNotEmpty).toList();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            CircleAvatar(
+              radius: 32,
+              backgroundColor: C.card2,
+              backgroundImage: p.photoBase64 == null ? null : MemoryImage(base64Decode(p.photoBase64!)),
+              child: p.photoBase64 == null ? const Icon(Icons.person) : null,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                Text([if (p.age != null) '${p.age} ${s.t('years')}', cls(p.classLevel)].join(' · '),
+                    style: const TextStyle(color: C.text2)),
+                Text(s.t('locked_note'), style: const TextStyle(color: C.ok, fontSize: 13)),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          ...rows.map((r) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(width: 120, child: Text(r[0], style: const TextStyle(color: C.text2, fontSize: 13))),
+                  Expanded(child: Text(r[1])),
+                ]),
+              )),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => RegisterScreen(state: state, edit: p))),
+                child: Text(s.t('edit_profile')),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: OutlinedButton(onPressed: state.lock, child: Text(s.t('lock_now')))),
+          ]),
+        ]),
+      ),
     );
   }
 }

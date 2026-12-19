@@ -73,6 +73,8 @@ class AlertCreate(BaseModel):
     contacts: list[TrustedContact] = Field(default_factory=list, max_length=20)
     country: str = "NP"
     language: str = "ne"
+    # Only the details she chose to share (name, age, address…), built on her phone.
+    person: str | None = Field(None, max_length=400)
 
 
 class ContactDelivery(BaseModel):
@@ -103,6 +105,7 @@ class Alert(BaseModel):
     deliveries: list[ContactDelivery] = Field(default_factory=list)
     locations: list[GeoPoint] = Field(default_factory=list)
     acknowledged_by: list[str] = Field(default_factory=list)
+    person: str | None = None
 
 
 class AlertPublic(BaseModel):
@@ -193,3 +196,4 @@ class GuardianAlert(BaseModel):
     last_location: GeoPoint | None
     acknowledged_by: list[str]
     i_acknowledged: bool
+    person: str | None = None

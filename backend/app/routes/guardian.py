@@ -105,7 +105,8 @@ def guardian_alerts(user: User = Depends(current_user), store: Store = Depends(g
     return [GuardianAlert(id=a.id, owner_name=link.owner_name, status=a.status, risk=a.risk,
                           created_at=a.created_at,
                           last_location=a.locations[-1] if a.locations else None,
-                          acknowledged_by=a.acknowledged_by, i_acknowledged=d.acknowledged)
+                          acknowledged_by=a.acknowledged_by, i_acknowledged=d.acknowledged,
+                          person=a.person)
             for a, d, link in _guardian_alerts(store, user)]
 
 

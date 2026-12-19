@@ -312,3 +312,13 @@ def test_guardian_only_sees_alerts_after_notified(env):
     later = datetime.now(timezone.utc) + timedelta(seconds=get_settings().ack_timeout_seconds + 1)
     escalate_due(store, now=later)
     assert [r["id"] for r in c.get("/v1/guardian/alerts", headers=G).json()] == [a["id"]]
+
+
+def test_person_details_go_to_contacts_not_admin(env):
+    c, _, sms = env
+    body = {"trigger": "manual_sos", "location": LOC, "contacts": CONTACTS,
+            "person": "Sita | Age 16 | Lives at: Baneshwor, Kathmandu-10"}
+    a = c.post("/v1/alerts", json=body, headers=U).json()
+    assert "Sita | Age 16" in sms.sent[0][1]
+    assert "Sita" not in str(c.get("/v1/admin/alerts", headers=ADMIN).json())
+    assert c.get(f"/v1/alerts/{a['id']}", headers=U).json()["person"].startswith("Sita")

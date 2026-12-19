@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../l10n/strings.dart';
 import '../models/models.dart';
+import '../models/profile.dart';
 import 'api_client.dart';
 import 'audio_ai_service.dart';
 import 'background_service.dart';
@@ -14,6 +15,7 @@ import 'risk_engine.dart';
 import 'shake_detector.dart';
 import 'sms_fallback.dart';
 import 'storage.dart';
+import 'vault.dart';
 import 'voice_service.dart';
 
 enum Phase { idle, checkIn, countdown, active }
@@ -27,6 +29,15 @@ class AppState extends ChangeNotifier {
   final ShakeDetector shake = ShakeDetector();
   final AudioAiService audioAi = AudioAiService();
   final PushService push = PushService();
+  final Vault vault = Vault();
+
+  // Security wall
+  SealedVault? sealed;
+  Profile? profile; // decrypted, in memory only while unlocked
+  String? _pin;
+  Lockout lockout = Lockout();
+  bool get registered => sealed != null;
+  bool get locked => registered && profile == null;
 
   AppState({Storage? storage, LocationService? location, VoiceService? voice, ApiClient? api})
       : storage = storage ?? Storage(),
@@ -67,6 +78,8 @@ class AppState extends ChangeNotifier {
     settings = storage.loadSettings();
     contacts = storage.loadContacts();
     history = storage.loadHistory();
+    sealed = storage.loadVault();
+    lockout = storage.loadLockout();
     final open = history.where((h) => h.isOpen).toList();
     if (open.isNotEmpty) {
       active = open.first;
@@ -86,6 +99,98 @@ class AppState extends ChangeNotifier {
     unawaited(refreshStatus());
     unawaited(_initGuardian());
     if (settings.voiceProtection || settings.aiMonitoring) unawaited(_applyListening());
+  }
+
+  // ---------------- profile + security wall ----------------
+
+  Future<void> register(Profile p, String pin) async {
+    p.updated = DateTime.now();
+    sealed = await vault.seal(pin, p);
+    await storage.saveVault(sealed);
+    profile = p;
+    _pin = pin;
+    lockout.reset();
+    await storage.saveLockout(lockout);
+    notifyListeners();
+  }
+
+  /// Re-encrypts after an edit; a new PIN may be given.
+  Future<void> saveProfile(Profile p, {String? newPin}) async {
+    final pin = newPin ?? _pin;
+    if (pin == null) return;
+    await register(p, pin);
+  }
+
+  /// 'ok', 'wrong:<tries left>' or 'locked:<seconds>'.
+  Future<String> unlock(String pin) async {
+    final v = sealed;
+    if (v == null) return 'ok';
+    final wait = lockout.remaining(DateTime.now());
+    if (wait != null) return 'locked:${wait.inSeconds + 1}';
+    try {
+      profile = await vault.open(pin, v);
+      _pin = pin;
+      lockout.reset();
+      await storage.saveLockout(lockout);
+      notifyListeners();
+      return 'ok';
+    } on WrongPin {
+      final left = lockout.fail(DateTime.now());
+      await storage.saveLockout(lockout);
+      if (left == 0) return 'locked:${lockout.remaining(DateTime.now())?.inSeconds ?? 30}';
+      return 'wrong:$left';
+    }
+  }
+
+  void lock() {
+    if (!registered) return;
+    profile = null;
+    _pin = null;
+    notifyListeners();
+  }
+
+  Future<bool> checkPin(String pin) async {
+    final v = sealed;
+    if (v == null) return false;
+    try {
+      await vault.open(pin, v);
+      return true;
+    } on WrongPin {
+      return false;
+    }
+  }
+
+  Future<void> deleteAccount() async {
+    sealed = null;
+    profile = null;
+    _pin = null;
+    lockout.reset();
+    await storage.saveVault(null);
+    await storage.saveLockout(lockout);
+    notifyListeners();
+  }
+
+  String get displayName {
+    final p = profile;
+    if (p != null && p.share.name) return p.name;
+    return settings.myName;
+  }
+
+  String provinceName(String key) => provinces[key]?[settings.language == 'ne' ? 1 : 0] ?? '';
+
+  /// Only what she ticked in "share in an emergency"; built on the phone.
+  String get personSummary {
+    final p = profile;
+    if (p == null) return '';
+    final ne = settings.language == 'ne';
+    final parts = <String>[];
+    if (p.share.age && p.age != null) parts.add(ne ? 'उमेर ${p.age}' : 'Age ${p.age}');
+    if (p.share.currentAddress) parts.add('${ne ? 'अहिले' : 'Lives at'}: ${p.livingAt.text(provinceName)}');
+    if (p.share.parents) {
+      parts.add('${ne ? 'बुवा/आमा' : 'Parents'}: ${[p.father, p.mother].where((e) => e.trim().isNotEmpty).join(' / ')}');
+    }
+    if (p.share.school && p.school.trim().isNotEmpty) parts.add(p.school.trim());
+    return parts.join(' | ');
   }
 
   // ---------------- listening coordination ----------------
@@ -197,9 +302,9 @@ class AppState extends ChangeNotifier {
   /// Returns the invite code, or null if the server is unreachable.
   Future<String?> inviteGuardian(TrustedContact c) async {
     try {
-      final code = await api.guardianInvite(c, settings.myName);
+      final code = await api.guardianInvite(c, displayName);
       if (code == null) return null;
-      final who = settings.myName.isEmpty ? '' : ' (${settings.myName})';
+      final who = displayName.isEmpty ? '' : ' ($displayName)';
       final text = settings.language == 'ne'
           ? 'नमस्ते! म$who GPVC सुरक्षा एप चलाउँछु। मलाई खतरा पर्दा तपाईंलाई तुरुन्त खबर आओस् भनेर GPVC एप इन्स्टल गरी "Guardian" मा यो कोड हाल्नुहोस्: $code (४८ घण्टाभित्र)'
           : 'Hi! I use the GPVC safety app$who. Install GPVC, open "Guardian" and enter this code so you get my emergency alerts: $code (valid 48 h)';
@@ -267,6 +372,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> deleteAllData() async {
     await stopEverything();
+    await deleteAccount();
     await api.deleteMyData();
     await storage.wipe();
     settings = AppSettings();
@@ -411,6 +517,9 @@ class AppState extends ChangeNotifier {
           contacts: contacts,
           location: fix,
           language: settings.language,
+          person: personSummary.isEmpty
+              ? displayName
+              : (displayName.isEmpty ? personSummary : '$displayName | $personSummary'),
         );
         if (res != null) {
           rec.serverId = res['id'] as String?;
@@ -421,7 +530,8 @@ class AppState extends ChangeNotifier {
     }
     if (!online) {
       rec.smsFallbackUsed = true;
-      await SmsFallback.openComposer(contacts, SmsFallback.message(fix, settings.language));
+      await SmsFallback.openComposer(
+          contacts, SmsFallback.message(fix, settings.language, name: displayName, extra: personSummary));
     }
     if (settings.autoCallFirstContact && contacts.isNotEmpty && trigger != Trigger.discreetSos) {
       await SmsFallback.call(contacts.first.phone);
@@ -456,7 +566,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> resendSms() async {
     final fix = location.last ?? await location.current();
-    await SmsFallback.openComposer(contacts, SmsFallback.message(fix, settings.language));
+    await SmsFallback.openComposer(
+        contacts, SmsFallback.message(fix, settings.language, name: displayName, extra: personSummary));
   }
 
   /// Returns 'safe', 'duress' or 'wrong'.
@@ -471,7 +582,11 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return 'duress';
     }
-    if (safe != null && safe.isNotEmpty && pin != safe) return 'wrong';
+    if (safe != null && safe.isNotEmpty) {
+      if (pin != safe) return 'wrong';
+    } else if (registered && !await checkPin(pin)) {
+      return 'wrong';
+    }
     rec.status = falseAlarm ? 'cancelled' : 'resolved_safe';
     final id = rec.serverId;
     if (id != null) unawaited(api.setStatus(id, rec.status, falseAlarm: falseAlarm));

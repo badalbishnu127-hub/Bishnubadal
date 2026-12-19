@@ -1,3 +1,4 @@
+import 'package:cryptography_flutter/cryptography_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,8 @@ import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Native (fast) PBKDF2 / AES-GCM for the security wall.
+  FlutterCryptography.enable();
   // Firebase is optional at runtime: without google-services.json /
   // GoogleService-Info.plist the app still works offline (SMS fallback).
   try {
