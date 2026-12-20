@@ -1,0 +1,37 @@
+name: NetBlock iOS build
+
+on:
+  push:
+    branches: [netblock]
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Flutter project banaune
+        run: |
+          flutter create --org com.netblock --project-name netblock --platforms ios,android app
+          cp -R overlay/. app/
+
+      - name: VPN extension target thapne
+        run: |
+          gem install xcodeproj --no-document || true
+          cd app && ruby ../tools/add_ios_tunnel.rb ios/Runner.xcodeproj
+
+      - name: Build (bina signing, code check garna)
+        run: |
+          cd app
+          flutter pub get
+          flutter build ios --release --no-codesign
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NetBlock-ios-unsigned
+          path: app/build/ios/iphoneos/Runner.app
