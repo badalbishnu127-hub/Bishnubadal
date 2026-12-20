@@ -1,0 +1,141 @@
+# Code GitHub ma push garda yo aafai chalchha ra sabai platform ko app banauchha.
+# Result: GitHub repo → Releases → "ds-ml-lab-latest" ma APK, iOS, Web, Windows, Mac, Linux file
+name: Build all apps
+
+on:
+  push:
+    branches: [ds-ml-lab]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CREATE: flutter create --org com.littlemagicstory --project-name ds_ml_lab --platforms=android,ios,web,windows,macos,linux .
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ${{ env.CREATE }}
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ${{ env.CREATE }}
+      - name: Internet permission (cloud server / CSV link ko lagi)
+        run: |
+          F=android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="[^"]*"/android:label="DS ML Lab"/' $F
+          grep -q "android.permission.INTERNET" $F || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $F
+      - run: flutter build apk --release
+      - run: mv build/app/outputs/flutter-apk/app-release.apk DS-ML-Lab-android.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: DS-ML-Lab-android.apk }
+
+  ios:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ${{ env.CREATE }}
+      - run: /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName DS ML Lab" ios/Runner/Info.plist
+      - run: flutter build ios --release --no-codesign
+      - name: Unsigned IPA banau
+        run: |
+          mkdir Payload && cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -qr DS-ML-Lab-ios-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: ios, path: DS-ML-Lab-ios-unsigned.ipa }
+
+  macos:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ${{ env.CREATE }}
+      - name: Network permission
+        run: |
+          for f in macos/Runner/Release.entitlements macos/Runner/DebugProfile.entitlements; do
+            /usr/libexec/PlistBuddy -c "Add :com.apple.security.network.client bool true" $f || true
+          done
+      - run: flutter build macos --release
+      - run: cd build/macos/Build/Products/Release && zip -qry $GITHUB_WORKSPACE/DS-ML-Lab-macos.zip ds_ml_lab.app
+      - uses: actions/upload-artifact@v4
+        with: { name: macos, path: DS-ML-Lab-macos.zip }
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ${{ env.CREATE }}
+      - run: flutter build windows --release
+      - run: Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath DS-ML-Lab-windows.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: DS-ML-Lab-windows.zip }
+
+  linux:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ${{ env.CREATE }}
+      - run: flutter build linux --release
+      - run: tar -czf DS-ML-Lab-linux.tar.gz -C build/linux/x64/release/bundle .
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: DS-ML-Lab-linux.tar.gz }
+
+  web:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ${{ env.CREATE }}
+      - run: flutter build web --release --base-href "/"
+      - run: cd build/web && zip -qr $GITHUB_WORKSPACE/DS-ML-Lab-web.zip .
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: DS-ML-Lab-web.zip }
+
+  release:
+    needs: [android, ios, macos, windows, linux, web]
+    if: always() && needs.android.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ds-ml-lab-latest
+          name: DS ML Lab (latest build)
+          prerelease: false
+          make_latest: false
+          files: out/*
+          body: |
+            Android: DS-ML-Lab-android.apk phone ma download garera install garnus.
+            iPhone: unsigned IPA — Sideloadly / AltStore (free Apple ID) le install, wa TestFlight (Apple Developer account).
+            Windows / Mac / Linux: zip kholera app chalaunus.
+            Web: DS-ML-Lab-web.zip lai Netlify / Firebase Hosting / Vercel ma drag-drop garnus.
