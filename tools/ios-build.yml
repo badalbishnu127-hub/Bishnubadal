@@ -30,6 +30,7 @@ jobs:
           cd app
           flutter pub get
           flutter build ios --release --no-codesign
+          ls build/ios/iphoneos/Runner.app/PlugIns/NetBlockTunnel.appex
 
       - uses: actions/upload-artifact@v4
         with:
