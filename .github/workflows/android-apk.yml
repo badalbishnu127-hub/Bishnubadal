@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -49,10 +49,20 @@ jobs:
             "configuration_version": "1"
           }
           JSON
-      - run: flutter pub get
-      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
-        continue-on-error: true
-      - run: flutter build apk --release
+      - name: Build APK
+        run: |
+          set -o pipefail
+          { flutter --version; flutter pub get; flutter analyze --no-fatal-infos --no-fatal-warnings || true; flutter build apk --release; } 2>&1 | tee ../build-log.txt
+      # Logs need a GitHub sign-in; on failure, publish the build log next to the release so it can be read.
+      - name: Publish build log on failure
+        if: failure()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: test-apk-log
+          name: AmbuLink build log
+          prerelease: true
+          make_latest: false
+          files: build-log.txt
       - name: Rename
         run: cp build/app/outputs/flutter-apk/app-release.apk ../AmbuLink-test.apk
       - uses: softprops/action-gh-release@v2
