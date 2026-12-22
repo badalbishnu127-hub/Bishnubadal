@@ -9,21 +9,23 @@ if errorlevel 1 (
   exit /b 1
 )
 
-if not exist app\pubspec.yaml (
-  echo [1/4] Naya Flutter project banaudai...
-  call flutter create --org com.netblock --project-name netblock --platforms android,ios,windows app
-) else (
-  echo [1/4] Windows support thapdai...
-  cd app
-  call flutter create --org com.netblock --project-name netblock --platforms windows,ios .
-  cd ..
+if not exist app_windows\pubspec.yaml (
+  echo [1/4] Naya Windows project banaudai...
+  call flutter create --org com.netblock --project-name netblock --platforms windows app_windows
+  if errorlevel 1 (
+    pause
+    exit /b 1
+  )
 )
 
 echo [2/4] NetBlock ko code halndai...
-xcopy /E /Y /I /Q overlay app >nul
-powershell -NoProfile -Command "(Get-Content app\android\app\build.gradle.kts) -replace 'minSdk = flutter.minSdkVersion','minSdk = 24' | Set-Content app\android\app\build.gradle.kts"
+xcopy /E /Y /I /Q overlay\lib app_windows\lib >nul
+xcopy /E /Y /I /Q overlay\assets app_windows\assets >nul
+copy /Y tools\pubspec_windows.yaml app_windows\pubspec.yaml >nul
+copy /Y app_windows\lib\main_windows.dart app_windows\lib\main.dart >nul
+del /Q app_windows\lib\photo_page.dart app_windows\lib\auth.dart app_windows\lib\account_page.dart app_windows\lib\firebase_config.dart app_windows\lib\ios_page.dart app_windows\lib\main_windows.dart 2>nul
 
-cd app
+cd app_windows
 echo [3/4] Package haru install gardai...
 call flutter pub get
 call dart run flutter_launcher_icons
