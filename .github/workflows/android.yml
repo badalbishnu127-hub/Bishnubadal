@@ -24,6 +24,7 @@ jobs:
         run: |
           flutter create --org com.netblock --project-name netblock --platforms android,ios app
           cp -R overlay/. app/
+          sed -i.bak 's/minSdk = flutter.minSdkVersion/minSdk = 24/' app/android/app/build.gradle.kts
 
       - name: APK build
         run: |

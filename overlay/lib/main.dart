@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'account_page.dart';
 import 'ios_page.dart';
 import 'photo_page.dart';
 import 'windows_page.dart';
@@ -20,9 +21,9 @@ class NetBlockApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
       home: Platform.isAndroid
-          ? const MobileShell(blocker: HomePage())
+          ? const AppGate(child: MobileShell(blocker: HomePage()))
           : Platform.isIOS
-              ? const MobileShell(blocker: IosHomePage())
+              ? const AppGate(child: MobileShell(blocker: IosHomePage()))
               : Platform.isWindows
                   ? const WindowsHomePage()
                   : const ComingSoonPage(),
@@ -43,13 +44,14 @@ class _MobileShellState extends State<MobileShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _tab, children: [widget.blocker, const PhotoCleanerPage()]),
+      body: IndexedStack(index: _tab, children: [widget.blocker, const PhotoCleanerPage(), const AccountPage()]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.shield_outlined), selectedIcon: Icon(Icons.shield), label: 'Net Block'),
+          NavigationDestination(icon: Icon(Icons.shield_outlined), selectedIcon: Icon(Icons.shield), label: 'Firewall'),
           NavigationDestination(icon: Icon(Icons.photo_library_outlined), selectedIcon: Icon(Icons.photo_library), label: 'Photo Safa'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Account'),
         ],
       ),
     );
@@ -187,7 +189,7 @@ class _HomePageState extends State<HomePage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('NetBlock'),
+        title: const Text('NetBlock Firewall'),
         actions: [
           PopupMenuButton<String>(
             onSelected: _bulk,

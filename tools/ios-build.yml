@@ -19,12 +19,14 @@ jobs:
         run: |
           flutter create --org com.netblock --project-name netblock --platforms ios,android app
           cp -R overlay/. app/
+          sed -i.bak 's/minSdk = flutter.minSdkVersion/minSdk = 24/' app/android/app/build.gradle.kts
 
       - name: VPN extension target thapne
         run: |
           gem install xcodeproj --no-document || true
           cd app && ruby ../tools/add_ios_tunnel.rb ios/Runner.xcodeproj
           /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'Duplicate ra nachahine photo khojna NetBlock lai photo herna dinus.'" ios/Runner/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Add :NSFaceIDUsageDescription string 'NetBlock app lock garna Face ID chahinchha.'" ios/Runner/Info.plist || true
           /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryAddUsageDescription string 'Photo milauna NetBlock lai permission chahinchha.'" ios/Runner/Info.plist || true
 
       - name: Build (bina signing, code check garna)

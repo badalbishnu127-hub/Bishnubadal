@@ -21,6 +21,7 @@ if not exist app\pubspec.yaml (
 
 echo [2/4] NetBlock ko code halndai...
 xcopy /E /Y /I /Q overlay app >nul
+powershell -NoProfile -Command "(Get-Content app\android\app\build.gradle.kts) -replace 'minSdk = flutter.minSdkVersion','minSdk = 24' | Set-Content app\android\app\build.gradle.kts"
 
 cd app
 echo [3/4] Package haru install gardai...

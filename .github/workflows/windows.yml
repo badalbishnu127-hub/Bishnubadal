@@ -20,6 +20,7 @@ jobs:
         run: |
           flutter create --org com.netblock --project-name netblock --platforms windows,android,ios app
           Copy-Item -Path overlay\* -Destination app -Recurse -Force
+          (Get-Content app/android/app/build.gradle.kts) -replace 'minSdk = flutter.minSdkVersion','minSdk = 24' | Set-Content app/android/app/build.gradle.kts
 
       - name: Windows build
         shell: pwsh
