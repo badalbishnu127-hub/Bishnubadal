@@ -25,6 +25,7 @@ xcopy /E /Y /I /Q overlay app >nul
 cd app
 echo [3/4] Package haru install gardai...
 call flutter pub get
+call dart run flutter_launcher_icons
 
 echo [4/4] Windows software build gardai (pahilo choti 5-10 minute lagna sakchha)...
 call flutter build windows --release

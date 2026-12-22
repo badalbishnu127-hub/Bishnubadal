@@ -29,6 +29,7 @@ jobs:
         run: |
           cd app
           flutter pub get
+          dart run flutter_launcher_icons
           flutter build ios --release --no-codesign
           ls build/ios/iphoneos/Runner.app/PlugIns/NetBlockTunnel.appex
 

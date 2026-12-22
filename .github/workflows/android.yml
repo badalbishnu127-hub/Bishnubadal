@@ -29,6 +29,7 @@ jobs:
         run: |
           cd app
           flutter pub get
+          dart run flutter_launcher_icons
           flutter build apk --release
 
       - uses: actions/upload-artifact@v4

@@ -23,6 +23,7 @@ xcopy /E /Y /I /Q overlay app >nul
 
 cd app
 call flutter pub get
+call dart run flutter_launcher_icons
 
 echo.
 echo [3/3] Android phone USB le jodnus (USB debugging ON hunu parchha)...
