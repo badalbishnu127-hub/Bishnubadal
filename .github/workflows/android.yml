@@ -26,6 +26,18 @@ jobs:
           cp -R overlay/. app/
           sed -i.bak 's/minSdk = flutter.minSdkVersion/minSdk = 24/' app/android/app/build.gradle.kts
 
+      - name: NetBlock signing key lagaune
+        env:
+          KS: ${{ secrets.NETBLOCK_KEYSTORE }}
+        run: |
+          if [ -n "$KS" ]; then
+            mkdir -p ~/.android
+            echo "$KS" | base64 -d > ~/.android/debug.keystore
+            echo "NetBlock ko afnai key le sign hunchha"
+          else
+            echo "NETBLOCK_KEYSTORE secret chhaina, sadharan key le sign hunchha"
+          fi
+
       - name: APK build
         run: |
           cd app
