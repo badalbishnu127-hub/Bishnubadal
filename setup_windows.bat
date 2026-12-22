@@ -11,11 +11,11 @@ if errorlevel 1 (
 
 if not exist app\pubspec.yaml (
   echo [1/4] Naya Flutter project banaudai...
-  call flutter create --org com.netblock --project-name netblock --platforms android,windows app
+  call flutter create --org com.netblock --project-name netblock --platforms android,ios,windows app
 ) else (
   echo [1/4] Windows support thapdai...
   cd app
-  call flutter create --org com.netblock --project-name netblock --platforms windows .
+  call flutter create --org com.netblock --project-name netblock --platforms windows,ios .
   cd ..
 )
 

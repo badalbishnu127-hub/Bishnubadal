@@ -18,7 +18,7 @@ jobs:
       - name: Flutter project banaune
         shell: pwsh
         run: |
-          flutter create --org com.netblock --project-name netblock --platforms windows,android app
+          flutter create --org com.netblock --project-name netblock --platforms windows,android,ios app
           Copy-Item -Path overlay\* -Destination app -Recurse -Force
 
       - name: Windows build

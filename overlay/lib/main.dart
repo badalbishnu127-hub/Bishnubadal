@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'ios_page.dart';
+import 'photo_page.dart';
 import 'windows_page.dart';
 
 void main() => runApp(const NetBlockApp());
@@ -19,12 +20,38 @@ class NetBlockApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
       home: Platform.isAndroid
-          ? const HomePage()
+          ? const MobileShell(blocker: HomePage())
           : Platform.isIOS
-              ? const IosHomePage()
+              ? const MobileShell(blocker: IosHomePage())
               : Platform.isWindows
                   ? const WindowsHomePage()
                   : const ComingSoonPage(),
+    );
+  }
+}
+
+/// Phone ma tala 2 tab: Net Block ra Photo Safa
+class MobileShell extends StatefulWidget {
+  final Widget blocker;
+  const MobileShell({super.key, required this.blocker});
+  @override
+  State<MobileShell> createState() => _MobileShellState();
+}
+
+class _MobileShellState extends State<MobileShell> {
+  int _tab = 0;
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(index: _tab, children: [widget.blocker, const PhotoCleanerPage()]),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.shield_outlined), selectedIcon: Icon(Icons.shield), label: 'Net Block'),
+          NavigationDestination(icon: Icon(Icons.photo_library_outlined), selectedIcon: Icon(Icons.photo_library), label: 'Photo Safa'),
+        ],
+      ),
     );
   }
 }

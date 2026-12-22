@@ -11,7 +11,7 @@ if errorlevel 1 (
 
 if not exist app\pubspec.yaml (
   echo [1/3] Naya Flutter project banaudai...
-  call flutter create --org com.netblock --project-name netblock --platforms android app
+  call flutter create --org com.netblock --project-name netblock --platforms android,ios app
   if errorlevel 1 (
     pause
     exit /b 1

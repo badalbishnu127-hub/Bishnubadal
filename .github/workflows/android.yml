@@ -22,7 +22,7 @@ jobs:
 
       - name: Flutter project banaune
         run: |
-          flutter create --org com.netblock --project-name netblock --platforms android app
+          flutter create --org com.netblock --project-name netblock --platforms android,ios app
           cp -R overlay/. app/
 
       - name: APK build
