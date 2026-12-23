@@ -1,8 +1,8 @@
 import { HttpsError } from 'firebase-functions/v2/https';
-import { estimateFare, estimateRideFare } from '../domain/fare';
+import { estimateDeliveryFare, estimateFare, estimateRideFare } from '../domain/fare';
 import { coarsen, haversineKm, approxEtaMinutes, approxRoadKm } from '../domain/geo';
 import { canPatientCancel, isActive } from '../domain/status';
-import { bookingPriority, RIDE_PRIORITY, RIDE_SEATS, RIDE_VEHICLES } from '../domain/types';
+import { BIKE_PACKAGE_SIZES, bookingPriority, DELIVERY_PRIORITY, RIDE_PRIORITY, RIDE_SEATS, RIDE_VEHICLES } from '../domain/types';
 import * as v from '../domain/validation';
 import { audit } from '../lib/audit';
 import { callable, requireCtx } from '../lib/callable';
@@ -393,6 +393,122 @@ export const createRide = callable<unknown, unknown>('createRide', async (raw, c
     });
     tx.set(patientRef, { activeBookingId: bookingRef.id, totalRides: FieldValue.increment(1), updatedAt: now }, { merge: true });
     audit({ action: 'ride.created', actorId: ctx.uid, actorRole: 'patient', bookingId: bookingRef.id, details: { vehicle, seats } }, tx);
+    return { bookingId: bookingRef.id, duplicate: false };
+  });
+  if (!result.duplicate) await runDispatchRound(result.bookingId);
+  return { ...result, fare };
+});
+
+/** Delivery: fares for bike and car for a parcel size (a bike takes small and medium parcels). */
+export const getDeliveryEstimate = callable<unknown, unknown>('getDeliveryEstimate', async (raw) => {
+  const data = v.asObject(raw, 'request');
+  const pickup = v.place(data.pickup, 'pickup');
+  const destination = v.place(data.destination, 'destination');
+  const size = v.packageSize(data.packageSize);
+  if (haversineKm(pickup, destination) > 150) throw new HttpsError('invalid-argument', 'Delivery too far.');
+  const [route, tariffs] = await Promise.all([computeRoute(pickup, destination), loadRideTariffs()]);
+  const fares: Record<string, unknown> = {};
+  for (const veh of RIDE_VEHICLES) {
+    if (veh === 'bike' && !BIKE_PACKAGE_SIZES.includes(size)) continue;
+    fares[veh] = estimateDeliveryFare(route.distanceKm, veh, size, tariffs, route.approximate);
+  }
+  return { route, fares };
+});
+
+/**
+ * Parcel delivery by bike or car. The sender books it; the receiver's name and
+ * phone go to the courier. Shares the one-active-trip lock with rides and
+ * ambulance requests.
+ */
+export const createDelivery = callable<unknown, unknown>('createDelivery', async (raw, c) => {
+  const ctx = requireCtx(c);
+  const data = v.asObject(raw, 'request');
+  const vehicle = v.rideVehicle(data.vehicle);
+  const size = v.packageSize(data.packageSize);
+  if (vehicle === 'bike' && !BIKE_PACKAGE_SIZES.includes(size)) {
+    throw new HttpsError('invalid-argument', 'A large parcel needs a car.');
+  }
+  const pickup = v.place(data.pickup, 'pickup');
+  const destination = v.place(data.destination, 'destination');
+  if (haversineKm(pickup, destination) < 0.1) throw new HttpsError('invalid-argument', 'Pickup and drop are too close.');
+  if (haversineKm(pickup, destination) > 150) throw new HttpsError('invalid-argument', 'Delivery too far.');
+  const itemDescription = v.requiredStr(data.itemDescription, 'itemDescription', 120, 2);
+  const receiverName = v.requiredStr(data.receiverName, 'receiverName', 80, 2);
+  const receiverPhone = v.e164(data.receiverPhone, 'receiverPhone');
+  const payer = v.deliveryPayer(data.payer);
+  const notes = v.str(data.notes, 'notes', { max: 200, optional: true }) ?? '';
+  const requestId = data.clientRequestId ? v.id(data.clientRequestId, 'clientRequestId') : null;
+
+  const userSnap = await col.users().doc(ctx.uid).get();
+  if (!userSnap.exists || userSnap.get('role') !== 'patient') {
+    throw new HttpsError('permission-denied', 'Switch to customer mode to send a parcel.');
+  }
+  const tariffs = await loadRideTariffs();
+  const tripKm = approxRoadKm(pickup, destination);
+  const fare = estimateDeliveryFare(tripKm, vehicle, size, tariffs, true);
+
+  const patientRef = col.patients().doc(ctx.uid);
+  const bookingRef = requestId ? col.bookings().doc(`${ctx.uid.slice(0, 12)}_${requestId}`) : col.bookings().doc();
+
+  const result = await db.runTransaction(async (tx) => {
+    const [patientSnap, existing] = await Promise.all([tx.get(patientRef), tx.get(bookingRef)]);
+    if (existing.exists) return { bookingId: bookingRef.id, duplicate: true };
+    const activeId: string | null = patientSnap.exists ? patientSnap.get('activeBookingId') ?? null : null;
+    if (activeId) {
+      const active = await tx.get(col.bookings().doc(activeId));
+      if (active.exists && isActive(active.get('status'))) {
+        throw new HttpsError('already-exists', 'You already have an active trip.', { bookingId: activeId });
+      }
+    }
+    const now = Timestamp.now();
+    tx.set(bookingRef, {
+      id: bookingRef.id,
+      service: 'delivery',
+      rideVehicle: vehicle,
+      packageSize: size,
+      itemDescription,
+      receiverName,
+      receiverPhone,
+      payer,
+      seats: 0,
+      patientId: ctx.uid,
+      // The sender is the customer on the booking.
+      patientName: userSnap.get('displayName') ?? 'Sender',
+      patientPhone: ctx.phone,
+      requesterRelation: 'self',
+      requesterName: userSnap.get('displayName') ?? null,
+      requesterPhone: ctx.phone,
+      caseType: null,
+      injuredCount: null,
+      condition: 'normal',
+      priority: DELIVERY_PRIORITY,
+      ambulanceType: 'any',
+      notes,
+      pickup: { ...pickup, geohash: geohashForLocation([pickup.lat, pickup.lng]) },
+      destination,
+      status: 'searching',
+      statusHistory: [{ status: 'searching', at: now, by: ctx.uid }],
+      driverId: null,
+      driver: null,
+      offeredDriverIds: [],
+      notifiedDriverIds: [],
+      rejectedDriverIds: [],
+      dispatchRound: 0,
+      offerExpiresAt: null,
+      searchRadiusKm: null,
+      fareEstimate: fare,
+      tripDistanceKm: Math.round(tripKm * 10) / 10,
+      payment: { method: 'cash', status: 'unpaid', amount: null, currency: 'NPR', payer },
+      driverEta: null,
+      rated: false,
+      createdAt: now,
+      updatedAt: now,
+    });
+    tx.set(patientRef, { activeBookingId: bookingRef.id, totalDeliveries: FieldValue.increment(1), updatedAt: now }, { merge: true });
+    audit(
+      { action: 'delivery.created', actorId: ctx.uid, actorRole: 'patient', bookingId: bookingRef.id, details: { vehicle, size, payer } },
+      tx,
+    );
     return { bookingId: bookingRef.id, duplicate: false };
   });
   if (!result.duplicate) await runDispatchRound(result.bookingId);

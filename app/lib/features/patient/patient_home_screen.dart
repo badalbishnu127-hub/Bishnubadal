@@ -72,7 +72,7 @@ class _PatientHomeScreenState extends ConsumerState<PatientHomeScreen> {
                   onTap: () => _select(AppService.ambulance),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: _ServiceTile(
                   key: const Key('service-ride'),
@@ -84,11 +84,27 @@ class _PatientHomeScreenState extends ConsumerState<PatientHomeScreen> {
                   onTap: () => _select(AppService.ride),
                 ),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _ServiceTile(
+                  key: const Key('service-delivery'),
+                  icon: Icons.local_shipping_outlined,
+                  title: l.serviceDelivery,
+                  subtitle: l.serviceDeliveryDesc,
+                  color: AppColors.success,
+                  selected: _service == AppService.delivery,
+                  onTap: () => _select(AppService.delivery),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 16),
           if (active != null) ...[_ActiveBookingCard(booking: active), const SizedBox(height: 16)],
-          if (_service == AppService.ambulance) _AmbulanceHome(active: active) else _RideHome(active: active),
+          switch (_service) {
+            AppService.ambulance => _AmbulanceHome(active: active),
+            AppService.ride => _RideHome(active: active),
+            AppService.delivery => _DeliveryHome(active: active),
+          },
         ],
       ),
     );
@@ -127,15 +143,17 @@ class _ServiceTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon, size: 34, color: selected ? Colors.white : color),
+                Icon(icon, size: 30, color: selected ? Colors.white : color),
                 const SizedBox(height: 8),
                 Text(
                   title,
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: selected ? Colors.white : AppColors.navy),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: selected ? Colors.white : AppColors.navy),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -403,6 +421,84 @@ class _QuickAction extends StatelessWidget {
   }
 }
 
+/// Parcel delivery: send something by bike or car.
+class _DeliveryHome extends StatelessWidget {
+  const _DeliveryHome({required this.active});
+  final Booking? active;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final active = this.active;
+    void open([RideVehicle? v]) => active != null
+        ? context.push(Routes.tracking(active.id))
+        : context.push(v == null ? Routes.delivery : '${Routes.delivery}?vehicle=${v.wire}');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Material(
+          color: AppColors.success,
+          borderRadius: BorderRadius.circular(20),
+          child: InkWell(
+            key: const Key('send-parcel'),
+            borderRadius: BorderRadius.circular(20),
+            onTap: open,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+              child: Row(
+                children: [
+                  const Icon(Icons.inventory_2_outlined, color: Colors.white, size: 28),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      l.sendParcel,
+                      style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward, color: Colors.white),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            for (final v in RideVehicle.values) ...[
+              if (v != RideVehicle.values.first) const SizedBox(width: 12),
+              Expanded(
+                child: AppCard(
+                  onTap: () => open(v),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(v.icon, color: AppColors.navy, size: 34),
+                      const SizedBox(height: 8),
+                      Text(l.deliveryBy(v.label(l)), style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 2),
+                      Text(v.deliveryDescription(l), style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 14),
+        AppCard(
+          child: Row(
+            children: [
+              const Icon(Icons.verified_user_outlined, color: AppColors.navy),
+              const SizedBox(width: 12),
+              Expanded(child: Text(l.deliveryRules, style: const TextStyle(fontSize: 13))),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _ActiveBookingCard extends StatelessWidget {
   const _ActiveBookingCard({required this.booking});
   final Booking booking;
@@ -417,7 +513,7 @@ class _ActiveBookingCard extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            ride ? (booking.rideVehicle?.icon ?? Icons.two_wheeler) : booking.condition.icon,
+            booking.isDelivery ? Icons.inventory_2_outlined : ride ? (booking.rideVehicle?.icon ?? Icons.two_wheeler) : booking.condition.icon,
             color: ride ? AppColors.navy : booking.condition.color,
             size: 32,
           ),
@@ -427,7 +523,7 @@ class _ActiveBookingCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(l.activeBooking, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
-                Text(booking.status.labelFor(l, ride: booking.isRide), style: Theme.of(context).textTheme.titleMedium),
+                Text(booking.status.labelFor(l, ride: booking.isRide, delivery: booking.isDelivery), style: Theme.of(context).textTheme.titleMedium),
               ],
             ),
           ),

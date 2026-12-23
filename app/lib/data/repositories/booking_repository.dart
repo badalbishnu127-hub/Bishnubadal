@@ -187,6 +187,63 @@ class BookingRepository {
     );
   }
 
+  /// Delivery fares for bike and car (bike only for small/medium parcels) plus nearby counts.
+  Future<RideQuotes> deliveryQuotes(Place pickup, Place destination, PackageSize size) async {
+    final results = await Future.wait([
+      _fn.call(
+        'getDeliveryEstimate',
+        {'pickup': pickup.toMap(), 'destination': destination.toMap(), 'packageSize': size.wire},
+        true,
+      ),
+      _fn.call('getNearbyRides', {'lat': pickup.lat, 'lng': pickup.lng}, true),
+    ]);
+    final est = results[0];
+    final near = (results[1]['vehicles'] as Map?) ?? const {};
+    final fares = (est['fares'] as Map?) ?? const {};
+    final route = (est['route'] as Map?) ?? const {};
+    return RideQuotes(
+      distanceKm: (route['distanceKm'] as num?)?.toDouble() ?? 0,
+      durationMinutes: (route['durationMinutes'] as num?)?.toInt() ?? 0,
+      options: [
+        for (final v in RideVehicle.values)
+          if (FareEstimate.fromMap(fares[v.wire]) != null)
+            RideQuote(
+              vehicle: v,
+              fare: FareEstimate.fromMap(fares[v.wire])!,
+              nearbyCount: ((near[v.wire] as Map?)?['count'] as num?)?.toInt() ?? 0,
+              etaMinutes: ((near[v.wire] as Map?)?['etaMinutes'] as num?)?.toInt(),
+            ),
+      ],
+    );
+  }
+
+  Future<String> createDelivery({
+    required RideVehicle vehicle,
+    required PackageSize size,
+    required Place pickup,
+    required Place destination,
+    required String itemDescription,
+    required String receiverName,
+    required String receiverPhone,
+    required DeliveryPayer payer,
+    String? notes,
+    required String clientRequestId,
+  }) async {
+    final res = await _fn.call('createDelivery', {
+      'vehicle': vehicle.wire,
+      'packageSize': size.wire,
+      'pickup': pickup.toMap(),
+      'destination': destination.toMap(),
+      'itemDescription': itemDescription.trim(),
+      'receiverName': receiverName.trim(),
+      'receiverPhone': receiverPhone,
+      'payer': payer.wire,
+      if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      'clientRequestId': clientRequestId,
+    });
+    return res['bookingId'] as String;
+  }
+
   Future<String> createRide({
     required RideVehicle vehicle,
     required Place pickup,

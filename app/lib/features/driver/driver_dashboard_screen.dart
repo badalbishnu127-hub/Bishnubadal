@@ -312,11 +312,7 @@ class _OfferCardState extends ConsumerState<_OfferCard> {
           Row(
             children: [
               if (b.isRide)
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  avatar: Icon(b.rideVehicle?.icon ?? Icons.two_wheeler, size: 18),
-                  label: Text(b.rideVehicle?.label(l) ?? ''),
-                )
+                ServiceBadge(b)
               else ...[
                 ConditionBadge(b.condition),
                 const SizedBox(width: 8),
@@ -398,7 +394,7 @@ class _CurrentTripCard extends ConsumerWidget {
       child: Row(
         children: [
           Icon(
-            b.isRide ? (b.rideVehicle?.icon ?? Icons.two_wheeler) : b.condition.icon,
+            b.isDelivery ? Icons.inventory_2_outlined : b.isRide ? (b.rideVehicle?.icon ?? Icons.two_wheeler) : b.condition.icon,
             color: b.isRide ? AppColors.navy : b.condition.color,
             size: 30,
           ),
@@ -407,7 +403,7 @@ class _CurrentTripCard extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(b.status.labelFor(l, ride: b.isRide), style: Theme.of(context).textTheme.titleMedium),
+                Text(b.status.labelFor(l, ride: b.isRide, delivery: b.isDelivery), style: Theme.of(context).textTheme.titleMedium),
                 Text(b.pickup.displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
             ),

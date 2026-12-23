@@ -1,4 +1,4 @@
-import { AmbulanceType, RequestedAmbulanceType, RIDE_VEHICLES, RideVehicle } from './types';
+import { AmbulanceType, PackageSize, RequestedAmbulanceType, RIDE_VEHICLES, RideVehicle } from './types';
 
 export interface Tariff {
   baseFare: number; // NPR, covers the first `includedKm`
@@ -136,4 +136,20 @@ export function estimateRideFare(
     vehicle,
     approximate,
   };
+}
+
+/** Extra NPR on top of the vehicle fare for bigger parcels (placeholders). */
+export const PACKAGE_SURCHARGE: Record<PackageSize, number> = { small: 0, medium: 30, large: 100 };
+
+/** Delivery fare: the ride fare for the vehicle plus a parcel-size surcharge. */
+export function estimateDeliveryFare(
+  distanceKm: number,
+  vehicle: RideVehicle,
+  size: PackageSize,
+  tariffs: Record<RideVehicle, Tariff> = DEFAULT_RIDE_TARIFFS,
+  approximate = true,
+): RideFareEstimate & { packageSize: PackageSize } {
+  const base = estimateRideFare(distanceKm, vehicle, tariffs, approximate);
+  const extra = PACKAGE_SURCHARGE[size];
+  return { ...base, amount: base.amount + extra, low: base.low + extra, high: base.high + extra, packageSize: size };
 }

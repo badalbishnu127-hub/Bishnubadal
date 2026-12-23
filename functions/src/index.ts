@@ -12,6 +12,8 @@ export {
   getNearbyRides,
   getRideEstimate,
   createRide,
+  getDeliveryEstimate,
+  createDelivery,
 } from './callable/patient';
 export {
   setDriverAvailability,

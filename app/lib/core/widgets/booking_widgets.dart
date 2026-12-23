@@ -245,6 +245,7 @@ class CaseSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final b = booking;
+    if (b.isDelivery) return DeliverySummary(booking: b, showReceiver: showRequesterContact);
     if (b.isRide) {
       final v = b.rideVehicle;
       return Row(
@@ -300,16 +301,17 @@ class ServiceBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!booking.isRide) return ConditionBadge(booking.condition);
     final v = booking.rideVehicle;
+    final delivery = booking.isDelivery;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(20)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(v?.icon ?? Icons.two_wheeler, size: 14, color: Colors.white),
+          Icon(delivery ? Icons.inventory_2_outlined : (v?.icon ?? Icons.two_wheeler), size: 14, color: Colors.white),
           const SizedBox(width: 4),
           Text(
-            (v?.label(context.l10n) ?? '').toUpperCase(),
+            (delivery ? '${context.l10n.serviceDelivery} · ${v?.label(context.l10n) ?? ''}' : (v?.label(context.l10n) ?? '')).toUpperCase(),
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11),
           ),
         ],
@@ -318,10 +320,65 @@ class ServiceBadge extends StatelessWidget {
   }
 }
 
+/// Parcel, size, receiver and who pays, for a delivery booking.
+class DeliverySummary extends StatelessWidget {
+  const DeliverySummary({super.key, required this.booking, this.showReceiver = false});
+  final Booking booking;
+  final bool showReceiver;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final b = booking;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.inventory_2_outlined, size: 18, color: AppColors.navy),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                [
+                  if (b.itemDescription.isNotEmpty) b.itemDescription,
+                  b.packageSize.label(l),
+                  b.rideVehicle?.label(l) ?? '',
+                  if (b.fareEstimate != null) 'Rs ${b.fareEstimate!.amount.round()}',
+                ].where((s) => s.isNotEmpty).join(' · '),
+                style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Padding(
+          padding: const EdgeInsets.only(left: 26),
+          child: Text(
+            '${l.receiver}: ${b.receiverName ?? ''}${showReceiver && b.receiverPhone != null ? ' · ${b.receiverPhone}' : ''}'
+            ' · ${b.payer == DeliveryPayer.sender ? l.senderPays : l.payerReceiver}',
+            style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+          ),
+        ),
+        if (showReceiver && b.receiverPhone != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 18),
+            child: TextButton.icon(
+              onPressed: () => callNumber(context, b.receiverPhone!),
+              icon: const Icon(Icons.call, size: 18),
+              label: Text(l.callReceiver),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class StatusChip extends StatelessWidget {
-  const StatusChip(this.status, {super.key, this.ride = false});
+  const StatusChip(this.status, {super.key, this.ride = false, this.delivery = false});
   final BookingStatus status;
   final bool ride;
+  final bool delivery;
 
   @override
   Widget build(BuildContext context) {
@@ -334,7 +391,7 @@ class StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-      child: Text(status.labelFor(context.l10n, ride: ride), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
+      child: Text(status.labelFor(context.l10n, ride: ride, delivery: delivery), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
     );
   }
 }
@@ -349,13 +406,14 @@ class StatusTimeline extends StatelessWidget {
     final l = context.l10n;
     final current = booking.status;
     final ride = booking.isRide;
+    final delivery = booking.isDelivery;
     final steps = ride ? BookingStatus.rideTimeline : BookingStatus.timeline;
     final currentIdx = steps.indexOf(current);
     return Column(
       children: [
         for (var i = 0; i < steps.length; i++)
           _TimelineRow(
-            label: steps[i].labelFor(l, ride: ride),
+            label: steps[i].labelFor(l, ride: ride, delivery: delivery),
             time: booking.timeOf(steps[i]),
             done: currentIdx >= i,
             active: currentIdx == i,
@@ -512,7 +570,7 @@ class BookingListTile extends StatelessWidget {
             children: [
               ServiceBadge(booking),
               const SizedBox(width: 8),
-              StatusChip(booking.status, ride: booking.isRide),
+              StatusChip(booking.status, ride: booking.isRide, delivery: booking.isDelivery),
               const Spacer(),
               Text(Fmt.dateTime(booking.createdAt, locale: locale),
                   style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),

@@ -6,7 +6,7 @@ import * as v from '../domain/validation';
 import { audit } from '../lib/audit';
 import { AuthedContext, callable, requireCtx } from '../lib/callable';
 import { col, db, FieldValue, Timestamp } from '../lib/firebase';
-import { messages } from '../lib/messages';
+import { byService, messages } from '../lib/messages';
 import { notifyUsers } from '../lib/notify';
 import { computeRoute } from '../lib/routing';
 import { releasePatient, runDispatchRound } from '../services/dispatch';
@@ -172,7 +172,7 @@ export const acceptBooking = callable<unknown, unknown>('acceptBooking', async (
     }
     const service = b.get('service') ?? 'ambulance';
     const kind = amb.get('kind') ?? 'ambulance';
-    if ((service === 'ride' && kind !== b.get('rideVehicle')) || (service !== 'ride' && kind !== 'ambulance')) {
+    if ((service !== 'ambulance' && kind !== b.get('rideVehicle')) || (service === 'ambulance' && kind !== 'ambulance')) {
       throw new HttpsError('failed-precondition', 'This request is for a different vehicle.');
     }
 
@@ -223,9 +223,12 @@ export const acceptBooking = callable<unknown, unknown>('acceptBooking', async (
       type: 'booking_update',
       bookingId,
       priority: 'high',
-      ...(out.service === 'ride'
-        ? messages.rideAccepted(out.driverName, route.durationMinutes)
-        : messages.driverAccepted(out.driverName, route.durationMinutes)),
+      ...byService(
+        out.service,
+        () => messages.driverAccepted(out.driverName, route.durationMinutes),
+        () => messages.rideAccepted(out.driverName, route.durationMinutes),
+        () => messages.deliveryAccepted(out.driverName, route.durationMinutes),
+      ),
     }),
     notifyUsers(out.others, { type: 'booking_taken', bookingId, inbox: false, priority: 'normal', ...messages.requestTaken() }),
   ]);
@@ -280,8 +283,8 @@ export const updateTripStatus = callable<unknown, unknown>('updateTripStatus', a
     const current = b.get('status') as BookingStatus;
     const service = (b.get('service') ?? 'ambulance') as string;
     if (current === next) return { patientId: b.get('patientId') as string, changed: false, service };
-    if (service === 'ride' && next === 'reached_hospital') {
-      throw new HttpsError('failed-precondition', 'Rides go straight from trip started to completed.');
+    if (service !== 'ambulance' && next === 'reached_hospital') {
+      throw new HttpsError('failed-precondition', 'Rides and deliveries go straight from pickup to completed.');
     }
     if (!canDriverTransition(current, next)) {
       throw new HttpsError('failed-precondition', `Cannot change trip from ${current} to ${next}.`);
@@ -325,7 +328,7 @@ export const updateTripStatus = callable<unknown, unknown>('updateTripStatus', a
       type: 'booking_update',
       bookingId,
       priority: 'high',
-      ...(out.service === 'ride' ? messages.rideStatus(next) : messages.status(next)),
+      ...byService(out.service, () => messages.status(next), () => messages.rideStatus(next), () => messages.deliveryStatus(next)),
     });
   }
   return { ok: true, status: next };
@@ -372,7 +375,7 @@ export const withdrawFromBooking = callable<unknown, unknown>('withdrawFromBooki
     type: 'booking_update',
     bookingId,
     priority: 'high',
-    ...(out.service === 'ride' ? messages.riderWithdrew() : messages.driverWithdrew()),
+    ...byService(out.service, messages.driverWithdrew, messages.riderWithdrew, messages.courierWithdrew),
   });
   await runDispatchRound(bookingId, { expectedRound: out.round });
   return { ok: true };

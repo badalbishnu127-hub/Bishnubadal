@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { DISPATCH_POLICIES, dispatchPolicyFor, DriverCandidate, radiusForRound, RIDE_DISPATCH_POLICY, searchExpired, selectCandidates, typeMatches } from '../../src/domain/dispatch';
-import { DEFAULT_RIDE_TARIFFS, DEFAULT_TARIFFS, estimateFare, estimateRideFare, mergeTariffs } from '../../src/domain/fare';
+import { DEFAULT_RIDE_TARIFFS, DEFAULT_TARIFFS, estimateDeliveryFare, estimateFare, estimateRideFare, mergeTariffs, PACKAGE_SURCHARGE } from '../../src/domain/fare';
 import { approxEtaMinutes, coarsen, haversineKm, isValidLatLng } from '../../src/domain/geo';
 import { canDriverTransition, canDriverWithdraw, canPatientCancel, isActive } from '../../src/domain/status';
 import { accountDeletionBlocker, modeSwitchBlocker } from '../../src/domain/mode';
@@ -264,5 +264,26 @@ describe('ride sharing', () => {
     assert.equal(dispatchPolicyFor('ride', 'critical'), RIDE_DISPATCH_POLICY);
     assert.ok(searchExpired('normal', 0, 9 * 60_000, 'ride'));
     assert.ok(!searchExpired('normal', 0, 9 * 60_000, 'ambulance'));
+  });
+});
+
+describe('delivery', () => {
+  it('goes to the chosen bike/car fleet like rides', () => {
+    const now = Date.now();
+    const base = { available: true, verified: true, online: true, ambulanceType: 'basic' as const, updatedAtMs: now };
+    const candidates = [
+      { ...base, driverId: 'amb', distanceKm: 1 },
+      { ...base, driverId: 'bike', vehicleKind: 'bike' as const, distanceKm: 1 },
+      { ...base, driverId: 'car', vehicleKind: 'car' as const, distanceKm: 1 },
+    ];
+    const common = { candidates, radiusKm: 5, batchSize: 5, requestedType: 'any' as const, condition: 'normal' as const, excludedDriverIds: [], nowMs: now };
+    assert.deepEqual(selectCandidates({ ...common, service: 'delivery', rideVehicle: 'car' }).map((c) => c.driverId), ['car']);
+    assert.equal(dispatchPolicyFor('delivery', 'normal'), RIDE_DISPATCH_POLICY);
+  });
+  it('adds a surcharge for bigger parcels', () => {
+    const small = estimateDeliveryFare(5, 'car', 'small');
+    const large = estimateDeliveryFare(5, 'car', 'large');
+    assert.equal(small.amount, estimateRideFare(5, 'car').amount);
+    assert.equal(large.amount - small.amount, PACKAGE_SURCHARGE.large);
   });
 });

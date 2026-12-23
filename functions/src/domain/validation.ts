@@ -14,6 +14,10 @@ import {
   Condition,
   Place,
   RequestedAmbulanceType,
+  PACKAGE_SIZES,
+  PackageSize,
+  DELIVERY_PAYERS,
+  DeliveryPayer,
   RIDE_VEHICLES,
   RideVehicle,
   VEHICLE_KINDS,
@@ -107,6 +111,22 @@ export function rideVehicle(v: unknown): RideVehicle {
     throw new ValidationError('vehicle must be bike or car');
   }
   return v as RideVehicle;
+}
+
+export function packageSize(v: unknown): PackageSize {
+  if (v === undefined || v === null) return 'small';
+  if (typeof v !== 'string' || !(PACKAGE_SIZES as readonly string[]).includes(v)) {
+    throw new ValidationError('packageSize must be small, medium or large');
+  }
+  return v as PackageSize;
+}
+
+export function deliveryPayer(v: unknown): DeliveryPayer {
+  if (v === undefined || v === null) return 'sender';
+  if (typeof v !== 'string' || !(DELIVERY_PAYERS as readonly string[]).includes(v)) {
+    throw new ValidationError('payer must be sender or receiver');
+  }
+  return v as DeliveryPayer;
 }
 
 export function vehicleKind(v: unknown): VehicleKind {

@@ -29,7 +29,7 @@ class BookingDetailsScreen extends ConsumerWidget {
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  Row(children: [ServiceBadge(b), const SizedBox(width: 8), StatusChip(b.status, ride: b.isRide)]),
+                  Row(children: [ServiceBadge(b), const SizedBox(width: 8), StatusChip(b.status, ride: b.isRide, delivery: b.isDelivery)]),
                   const SizedBox(height: 14),
                   AppCard(
                     child: Column(

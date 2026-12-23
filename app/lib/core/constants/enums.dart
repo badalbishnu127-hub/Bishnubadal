@@ -64,12 +64,23 @@ enum BookingStatus {
   static const rideTimeline = [accepted, onTheWay, arrived, pickedUp, completed];
 
   /// Next driver step, taking the service into account.
-  BookingStatus? nextStepFor({required bool ride}) =>
+  BookingStatus? nextStepFor({required bool ride, bool delivery = false}) =>
       ride && this == pickedUp ? completed : nextDriverStep;
 
   /// Status label with ride wording ("Rider on the way", "Trip started").
-  String labelFor(AppLocalizations l, {required bool ride}) {
+  String labelFor(AppLocalizations l, {required bool ride, bool delivery = false}) {
     if (!ride) return label(l);
+    if (delivery) {
+      return switch (this) {
+        searching => l.deliveryStatusSearching,
+        accepted => l.deliveryStatusAccepted,
+        onTheWay => l.deliveryStatusOnTheWay,
+        arrived => l.deliveryStatusArrived,
+        pickedUp => l.deliveryStatusPickedUp,
+        completed => l.deliveryStatusDelivered,
+        _ => label(l),
+      };
+    }
     return switch (this) {
       searching => l.rideStatusSearching,
       accepted => l.rideStatusAccepted,
@@ -82,8 +93,15 @@ enum BookingStatus {
   }
 
   /// Driver button text with ride wording.
-  String driverActionFor(AppLocalizations l, {required bool ride}) {
+  String driverActionFor(AppLocalizations l, {required bool ride, bool delivery = false}) {
     if (!ride) return driverAction(l);
+    if (delivery) {
+      return switch (this) {
+        pickedUp => l.markParcelCollected,
+        completed => l.markParcelDelivered,
+        _ => driverAction(l),
+      };
+    }
     return switch (this) {
       pickedUp => l.markRideStarted,
       completed => l.markRideCompleted,
@@ -95,12 +113,57 @@ enum BookingStatus {
 /// The two services offered after login. Mirrors SERVICES in functions.
 enum AppService {
   ambulance('ambulance'),
-  ride('ride');
+  ride('ride'),
+  delivery('delivery');
 
   const AppService(this.wire);
   final String wire;
 
-  static AppService fromWire(String? v) => v == 'ride' ? ride : ambulance;
+  static AppService fromWire(String? v) =>
+      AppService.values.firstWhere((s) => s.wire == v, orElse: () => AppService.ambulance);
+}
+
+/// Parcel size for a delivery. A bike carries small and medium only. Mirrors PACKAGE_SIZES.
+enum PackageSize {
+  small('small'),
+  medium('medium'),
+  large('large');
+
+  const PackageSize(this.wire);
+  final String wire;
+
+  static PackageSize fromWire(String? v) =>
+      PackageSize.values.firstWhere((p) => p.wire == v, orElse: () => PackageSize.small);
+
+  bool fitsOn(RideVehicle v) => v == RideVehicle.car || this != large;
+
+  String label(AppLocalizations l) => switch (this) {
+        small => l.parcelSmall,
+        medium => l.parcelMedium,
+        large => l.parcelLarge,
+      };
+
+  String description(AppLocalizations l) => switch (this) {
+        small => l.parcelSmallDesc,
+        medium => l.parcelMediumDesc,
+        large => l.parcelLargeDesc,
+      };
+}
+
+/// Who pays the delivery fare in cash. Mirrors DELIVERY_PAYERS.
+enum DeliveryPayer {
+  sender('sender'),
+  receiver('receiver');
+
+  const DeliveryPayer(this.wire);
+  final String wire;
+
+  static DeliveryPayer fromWire(String? v) => v == 'receiver' ? receiver : sender;
+
+  String label(AppLocalizations l) => switch (this) {
+        sender => l.payerMe,
+        receiver => l.payerReceiver,
+      };
 }
 
 /// Ride-sharing vehicles. Mirrors RIDE_VEHICLES in functions.
@@ -132,6 +195,11 @@ enum RideVehicle {
   String description(AppLocalizations l) => switch (this) {
         bike => l.rideBikeDesc,
         car => l.rideCarDesc,
+      };
+
+  String deliveryDescription(AppLocalizations l) => switch (this) {
+        bike => l.deliveryBikeDesc,
+        car => l.deliveryCarDesc,
       };
 }
 

@@ -221,9 +221,9 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Row(children: [
-          Expanded(child: Text(b.status.labelFor(l, ride: b.isRide))),
+          Expanded(child: Text(b.status.labelFor(l, ride: b.isRide, delivery: b.isDelivery))),
           if (b.isRide)
-            Chip(avatar: Icon(b.rideVehicle?.icon ?? Icons.two_wheeler, size: 18), label: Text(b.rideVehicle?.label(l) ?? ''))
+            ServiceBadge(b)
           else
             ConditionBadge(b.condition),
         ]),
@@ -243,11 +243,15 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                   _SearchingCard(booking: b),
                 if (b.status == BookingStatus.cancelled) _CancelledCard(booking: b),
                 if (b.driver != null && b.status.hasDriver) ...[
-                  _DriverCard(driver: b.driver!, etaMinutes: b.status.isActive ? etaMin : null, ride: b.isRide),
+                  _DriverCard(driver: b.driver!, etaMinutes: b.status.isActive ? etaMin : null, ride: b.isRide, delivery: b.isDelivery),
                   const SizedBox(height: 14),
                 ],
                 if (b.status.hasDriver) ...[
                   AppCard(child: StatusTimeline(booking: b)),
+                  const SizedBox(height: 14),
+                ],
+                if (b.isDelivery) ...[
+                  AppCard(child: DeliverySummary(booking: b)),
                   const SizedBox(height: 14),
                 ],
                 AppCard(
@@ -338,7 +342,7 @@ class _SearchingCard extends StatelessWidget {
           const SizedBox(height: 10),
           if (radius != null) Text(l.searchingDetail(Fmt.km(radius))),
           const SizedBox(height: 4),
-          Text(ride ? l.rideSearchingNoneYet : l.searchingNoneYet, style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
+          Text(booking.isDelivery ? l.deliverySearchingNoneYet : ride ? l.rideSearchingNoneYet : l.searchingNoneYet, style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
           if (booking.isCritical) ...[
             const SizedBox(height: 12),
             FilledButton.icon(
@@ -371,14 +375,17 @@ class _CancelledCard extends StatelessWidget {
             Text(l.statusCancelled, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 6),
             Text(booking.noDriverAvailable
-                ? (booking.isRide ? l.noRiderFound : l.noDriverFound)
+                ? (booking.isDelivery ? l.noCourierFound : booking.isRide ? l.noRiderFound : l.noDriverFound)
                 : (booking.cancelledBy == 'system' ? l.cancelledBySystem : '')),
             if (booking.noDriverAvailable && booking.isRide) ...[
               const SizedBox(height: 12),
               FilledButton.icon(
-                onPressed: () => context.pushReplacement(
-                  booking.rideVehicle == null ? Routes.ride : '${Routes.ride}?vehicle=${booking.rideVehicle!.wire}',
-                ),
+                onPressed: () {
+                  final base = booking.isDelivery ? Routes.delivery : Routes.ride;
+                  context.pushReplacement(
+                    booking.rideVehicle == null ? base : '$base?vehicle=${booking.rideVehicle!.wire}',
+                  );
+                },
                 icon: const Icon(Icons.refresh),
                 label: Text(l.tryAgain),
               ),
@@ -399,10 +406,11 @@ class _CancelledCard extends StatelessWidget {
 }
 
 class _DriverCard extends StatelessWidget {
-  const _DriverCard({required this.driver, this.etaMinutes, this.ride = false});
+  const _DriverCard({required this.driver, this.etaMinutes, this.ride = false, this.delivery = false});
   final AssignedDriver driver;
   final int? etaMinutes;
   final bool ride;
+  final bool delivery;
 
   @override
   Widget build(BuildContext context) {
@@ -424,7 +432,7 @@ class _DriverCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(ride ? l.yourRider : l.yourDriver, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                    Text(delivery ? l.yourCourier : ride ? l.yourRider : l.yourDriver, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
                     Text(driver.name, style: Theme.of(context).textTheme.titleMedium),
                     Row(
                       children: [

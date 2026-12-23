@@ -77,7 +77,7 @@ export function bookingPriority(condition: Condition, caseType: CaseType): numbe
 }
 
 /** The two services offered after login: ambulance (emergency) and ride sharing. */
-export const SERVICES = ['ambulance', 'ride'] as const;
+export const SERVICES = ['ambulance', 'ride', 'delivery'] as const;
 export type Service = (typeof SERVICES)[number];
 
 /** Ride-sharing vehicles: bike taxi and car taxi. */
@@ -93,6 +93,22 @@ export const RIDE_SEATS: Record<RideVehicle, number> = { bike: 1, car: 4 };
 
 /** Rides are always dispatched after every ambulance request (lower number = sooner). */
 export const RIDE_PRIORITY = 10;
+/** Parcel deliveries come after passengers. */
+export const DELIVERY_PRIORITY = 11;
+
+/** Parcel delivery by bike or car. A bike carries small and medium parcels only. */
+export const PACKAGE_SIZES = ['small', 'medium', 'large'] as const;
+export type PackageSize = (typeof PACKAGE_SIZES)[number];
+export const BIKE_PACKAGE_SIZES: readonly PackageSize[] = ['small', 'medium'];
+
+/** Who pays the delivery fare in cash: the sender at pickup or the receiver at drop. */
+export const DELIVERY_PAYERS = ['sender', 'receiver'] as const;
+export type DeliveryPayer = (typeof DELIVERY_PAYERS)[number];
+
+/** Ride and delivery both use the bike / car fleet. */
+export function usesFleet(service: Service): boolean {
+  return service !== 'ambulance';
+}
 
 export const AMBULANCE_TYPES = ['basic', 'advanced', 'icu', 'mortuary', 'neonatal'] as const;
 export type AmbulanceType = (typeof AMBULANCE_TYPES)[number];

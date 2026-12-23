@@ -21,7 +21,8 @@ export type AuditAction =
   | 'user.unsuspended'
   | 'account.recovery_requested'
   | 'account.deleted'
-  | 'ride.created';
+  | 'ride.created'
+  | 'delivery.created';
 
 export interface AuditEntry {
   action: AuditAction;

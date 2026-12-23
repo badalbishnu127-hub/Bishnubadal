@@ -50,6 +50,7 @@ class Routes {
   static const emergency = '/patient/emergency';
   static const contacts = '/patient/contacts';
   static const ride = '/patient/ride';
+  static const delivery = '/patient/delivery';
   static String tracking(String id) => '/patient/booking/$id';
 
   static const driverHome = '/driver';
@@ -182,6 +183,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.ride,
         parentNavigatorKey: rootNavigatorKey,
         builder: (_, s) => RideBookingScreen(initialVehicle: RideVehicle.fromWire(s.uri.queryParameters['vehicle'])),
+      ),
+      GoRoute(
+        path: Routes.delivery,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (_, s) => RideBookingScreen(
+          delivery: true,
+          initialVehicle: RideVehicle.fromWire(s.uri.queryParameters['vehicle']),
+        ),
       ),
       GoRoute(
         path: Routes.contacts,

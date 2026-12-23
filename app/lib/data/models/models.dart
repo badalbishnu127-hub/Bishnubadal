@@ -306,12 +306,22 @@ class Booking {
     this.service = AppService.ambulance,
     this.rideVehicle,
     this.seats = 1,
+    this.packageSize = PackageSize.small,
+    this.itemDescription = '',
+    this.receiverName,
+    this.receiverPhone,
+    this.payer = DeliveryPayer.sender,
   });
 
   final String id;
   final AppService service;
   final RideVehicle? rideVehicle;
   final int seats;
+  final PackageSize packageSize;
+  final String itemDescription;
+  final String? receiverName;
+  final String? receiverPhone;
+  final DeliveryPayer payer;
   final String patientId;
   final String patientName;
   final String patientPhone;
@@ -344,7 +354,9 @@ class Booking {
   final DateTime? updatedAt;
   final List<StatusEvent> history;
 
-  bool get isRide => service == AppService.ride;
+  /// Uses the bike / car fleet (a ride or a parcel delivery), not an ambulance.
+  bool get isRide => service != AppService.ambulance;
+  bool get isDelivery => service == AppService.delivery;
   bool get isCritical => !isRide && condition == PatientCondition.critical;
   bool get isAccident => caseType == CaseType.accident;
   bool get requestedForOther => requesterRelation != RequesterRelation.self;
@@ -364,6 +376,11 @@ class Booking {
       service: AppService.fromWire(_s(m['service'])),
       rideVehicle: RideVehicle.fromWire(_s(m['rideVehicle'])),
       seats: (m['seats'] as num?)?.toInt() ?? 1,
+      packageSize: PackageSize.fromWire(_s(m['packageSize'])),
+      itemDescription: _s(m['itemDescription']) ?? '',
+      receiverName: _s(m['receiverName']),
+      receiverPhone: _s(m['receiverPhone']),
+      payer: DeliveryPayer.fromWire(_s(m['payer'])),
       patientId: _s(m['patientId']) ?? '',
       patientName: _s(m['patientName']) ?? '',
       patientPhone: _s(m['patientPhone']) ?? '',

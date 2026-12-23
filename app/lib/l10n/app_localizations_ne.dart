@@ -922,6 +922,126 @@ class AppLocalizationsNe extends AppLocalizations {
   String get signOutConfirm => 'AMBULINK बाट साइन आउट गर्ने?';
 
   @override
+  String get senderPays => 'पठाउनेले तिर्छ';
+
+  @override
+  String get serviceDelivery => 'डेलिभरी';
+
+  @override
+  String get serviceDeliveryDesc => 'सामान पठाउनुहोस्';
+
+  @override
+  String get sendParcel => 'सामान पठाउनुहोस्';
+
+  @override
+  String deliveryBy(String vehicle) {
+    return '$vehicle बाट';
+  }
+
+  @override
+  String sendBy(String vehicle) {
+    return '$vehicle बाट पठाउनुहोस्';
+  }
+
+  @override
+  String get deliveryBikeDesc => 'सानो र मध्यम पार्सल · छिटो';
+
+  @override
+  String get deliveryCarDesc => 'ठूलो सामानसहित जुनसुकै साइज';
+
+  @override
+  String get deliveryRules => 'नगद, गहना, प्रेस्क्रिप्सन बिनाको औषधि, अवैध वा खतरनाक सामान पठाउन पाइँदैन। कुरियरले पार्सल जाँच्न सक्छ।';
+
+  @override
+  String get parcelSize => 'पार्सलको साइज';
+
+  @override
+  String get parcelSmall => 'सानो';
+
+  @override
+  String get parcelSmallDesc => 'झोलामा अट्ने: कागजात, फोन, खाना (५ केजीसम्म)';
+
+  @override
+  String get parcelMedium => 'मध्यम';
+
+  @override
+  String get parcelMediumDesc => 'बाइकमा राख्न मिल्ने बाकस (१५ केजीसम्म)';
+
+  @override
+  String get parcelLarge => 'ठूलो';
+
+  @override
+  String get parcelLargeDesc => 'कार चाहिन्छ (५० केजीसम्म)';
+
+  @override
+  String get whatAreYouSending => 'के पठाउँदै हुनुहुन्छ?';
+
+  @override
+  String get whatAreYouSendingHint => 'जस्तै कागजात, कपडा, खाना';
+
+  @override
+  String get receiver => 'प्रापक';
+
+  @override
+  String get receiverName => 'प्रापकको नाम';
+
+  @override
+  String get receiverPhone => 'प्रापकको फोन';
+
+  @override
+  String get whoPays => 'भाडा कसले तिर्ने?';
+
+  @override
+  String get payerMe => 'म तिर्छु';
+
+  @override
+  String get payerReceiver => 'प्रापकले तिर्छ';
+
+  @override
+  String paidBy(String who) {
+    return '$who';
+  }
+
+  @override
+  String get noteForCourier => 'कुरियरलाई सन्देश';
+
+  @override
+  String get callReceiver => 'प्रापकलाई फोन गर्नुहोस्';
+
+  @override
+  String get yourCourier => 'तपाईंको कुरियर';
+
+  @override
+  String get deliveryStatusSearching => 'कुरियर खोज्दै…';
+
+  @override
+  String get deliveryStatusAccepted => 'कुरियरले स्वीकार गर्नुभयो';
+
+  @override
+  String get deliveryStatusOnTheWay => 'कुरियर लिन आउँदै';
+
+  @override
+  String get deliveryStatusArrived => 'कुरियर पिकअपमा आइपुग्नुभयो';
+
+  @override
+  String get deliveryStatusPickedUp => 'पार्सल लिइयो';
+
+  @override
+  String get deliveryStatusDelivered => 'पुर्‍याइयो';
+
+  @override
+  String get deliverySearchingNoneYet => 'नजिकका कुरियरलाई सोध्दैछौं। प्रायः एक मिनेटभित्र हुन्छ।';
+
+  @override
+  String get noCourierFound => 'यस पटक कुनै कुरियरले स्वीकार गरेनन्। फेरि प्रयास गर्नुहोस्।';
+
+  @override
+  String get markParcelCollected => 'पार्सल लिएँ';
+
+  @override
+  String get markParcelDelivered => 'पार्सल पुर्‍याएँ';
+
+  @override
   String get serviceAmbulance => 'एम्बुलेन्स';
 
   @override

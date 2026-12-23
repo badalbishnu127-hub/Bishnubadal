@@ -923,6 +923,126 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOutConfirm => 'Sign out of AMBULINK?';
 
   @override
+  String get senderPays => 'Sender pays';
+
+  @override
+  String get serviceDelivery => 'Delivery';
+
+  @override
+  String get serviceDeliveryDesc => 'Send a parcel';
+
+  @override
+  String get sendParcel => 'Send a parcel';
+
+  @override
+  String deliveryBy(String vehicle) {
+    return 'By $vehicle';
+  }
+
+  @override
+  String sendBy(String vehicle) {
+    return 'Send by $vehicle';
+  }
+
+  @override
+  String get deliveryBikeDesc => 'Small and medium parcels · fastest';
+
+  @override
+  String get deliveryCarDesc => 'Any size, including large items';
+
+  @override
+  String get deliveryRules => 'No cash, jewellery, medicines without prescription, illegal or dangerous items. The courier may check the parcel.';
+
+  @override
+  String get parcelSize => 'Parcel size';
+
+  @override
+  String get parcelSmall => 'Small';
+
+  @override
+  String get parcelSmallDesc => 'Fits in a bag: documents, phone, food (up to 5 kg)';
+
+  @override
+  String get parcelMedium => 'Medium';
+
+  @override
+  String get parcelMediumDesc => 'A box on a bike (up to 15 kg)';
+
+  @override
+  String get parcelLarge => 'Large';
+
+  @override
+  String get parcelLargeDesc => 'Needs a car (up to 50 kg)';
+
+  @override
+  String get whatAreYouSending => 'What are you sending?';
+
+  @override
+  String get whatAreYouSendingHint => 'e.g. documents, clothes, food';
+
+  @override
+  String get receiver => 'Receiver';
+
+  @override
+  String get receiverName => 'Receiver name';
+
+  @override
+  String get receiverPhone => 'Receiver phone';
+
+  @override
+  String get whoPays => 'Who pays the fare?';
+
+  @override
+  String get payerMe => 'I pay';
+
+  @override
+  String get payerReceiver => 'Receiver pays';
+
+  @override
+  String paidBy(String who) {
+    return '$who';
+  }
+
+  @override
+  String get noteForCourier => 'Note for courier';
+
+  @override
+  String get callReceiver => 'Call receiver';
+
+  @override
+  String get yourCourier => 'Your courier';
+
+  @override
+  String get deliveryStatusSearching => 'Finding a courier…';
+
+  @override
+  String get deliveryStatusAccepted => 'Courier accepted';
+
+  @override
+  String get deliveryStatusOnTheWay => 'Courier coming to pick up';
+
+  @override
+  String get deliveryStatusArrived => 'Courier at pickup';
+
+  @override
+  String get deliveryStatusPickedUp => 'Parcel picked up';
+
+  @override
+  String get deliveryStatusDelivered => 'Delivered';
+
+  @override
+  String get deliverySearchingNoneYet => 'Asking couriers near you. This usually takes under a minute.';
+
+  @override
+  String get noCourierFound => 'No courier accepted this time. Please try again.';
+
+  @override
+  String get markParcelCollected => 'Parcel collected';
+
+  @override
+  String get markParcelDelivered => 'Parcel delivered';
+
+  @override
   String get serviceAmbulance => 'Ambulance';
 
   @override

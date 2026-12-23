@@ -1775,6 +1775,234 @@ abstract class AppLocalizations {
   /// **'Sign out of AMBULINK?'**
   String get signOutConfirm;
 
+  /// No description provided for @senderPays.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender pays'**
+  String get senderPays;
+
+  /// No description provided for @serviceDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get serviceDelivery;
+
+  /// No description provided for @serviceDeliveryDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a parcel'**
+  String get serviceDeliveryDesc;
+
+  /// No description provided for @sendParcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a parcel'**
+  String get sendParcel;
+
+  /// No description provided for @deliveryBy.
+  ///
+  /// In en, this message translates to:
+  /// **'By {vehicle}'**
+  String deliveryBy(String vehicle);
+
+  /// No description provided for @sendBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Send by {vehicle}'**
+  String sendBy(String vehicle);
+
+  /// No description provided for @deliveryBikeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Small and medium parcels · fastest'**
+  String get deliveryBikeDesc;
+
+  /// No description provided for @deliveryCarDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Any size, including large items'**
+  String get deliveryCarDesc;
+
+  /// No description provided for @deliveryRules.
+  ///
+  /// In en, this message translates to:
+  /// **'No cash, jewellery, medicines without prescription, illegal or dangerous items. The courier may check the parcel.'**
+  String get deliveryRules;
+
+  /// No description provided for @parcelSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Parcel size'**
+  String get parcelSize;
+
+  /// No description provided for @parcelSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get parcelSmall;
+
+  /// No description provided for @parcelSmallDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Fits in a bag: documents, phone, food (up to 5 kg)'**
+  String get parcelSmallDesc;
+
+  /// No description provided for @parcelMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get parcelMedium;
+
+  /// No description provided for @parcelMediumDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A box on a bike (up to 15 kg)'**
+  String get parcelMediumDesc;
+
+  /// No description provided for @parcelLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get parcelLarge;
+
+  /// No description provided for @parcelLargeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a car (up to 50 kg)'**
+  String get parcelLargeDesc;
+
+  /// No description provided for @whatAreYouSending.
+  ///
+  /// In en, this message translates to:
+  /// **'What are you sending?'**
+  String get whatAreYouSending;
+
+  /// No description provided for @whatAreYouSendingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. documents, clothes, food'**
+  String get whatAreYouSendingHint;
+
+  /// No description provided for @receiver.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiver'**
+  String get receiver;
+
+  /// No description provided for @receiverName.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiver name'**
+  String get receiverName;
+
+  /// No description provided for @receiverPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiver phone'**
+  String get receiverPhone;
+
+  /// No description provided for @whoPays.
+  ///
+  /// In en, this message translates to:
+  /// **'Who pays the fare?'**
+  String get whoPays;
+
+  /// No description provided for @payerMe.
+  ///
+  /// In en, this message translates to:
+  /// **'I pay'**
+  String get payerMe;
+
+  /// No description provided for @payerReceiver.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiver pays'**
+  String get payerReceiver;
+
+  /// No description provided for @paidBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{who}'**
+  String paidBy(String who);
+
+  /// No description provided for @noteForCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Note for courier'**
+  String get noteForCourier;
+
+  /// No description provided for @callReceiver.
+  ///
+  /// In en, this message translates to:
+  /// **'Call receiver'**
+  String get callReceiver;
+
+  /// No description provided for @yourCourier.
+  ///
+  /// In en, this message translates to:
+  /// **'Your courier'**
+  String get yourCourier;
+
+  /// No description provided for @deliveryStatusSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding a courier…'**
+  String get deliveryStatusSearching;
+
+  /// No description provided for @deliveryStatusAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier accepted'**
+  String get deliveryStatusAccepted;
+
+  /// No description provided for @deliveryStatusOnTheWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier coming to pick up'**
+  String get deliveryStatusOnTheWay;
+
+  /// No description provided for @deliveryStatusArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Courier at pickup'**
+  String get deliveryStatusArrived;
+
+  /// No description provided for @deliveryStatusPickedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Parcel picked up'**
+  String get deliveryStatusPickedUp;
+
+  /// No description provided for @deliveryStatusDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get deliveryStatusDelivered;
+
+  /// No description provided for @deliverySearchingNoneYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking couriers near you. This usually takes under a minute.'**
+  String get deliverySearchingNoneYet;
+
+  /// No description provided for @noCourierFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No courier accepted this time. Please try again.'**
+  String get noCourierFound;
+
+  /// No description provided for @markParcelCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Parcel collected'**
+  String get markParcelCollected;
+
+  /// No description provided for @markParcelDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Parcel delivered'**
+  String get markParcelDelivered;
+
   /// No description provided for @serviceAmbulance.
   ///
   /// In en, this message translates to:

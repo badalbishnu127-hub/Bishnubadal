@@ -129,7 +129,7 @@ export const adminAssignDriver = callable<unknown, unknown>(
         throw new HttpsError('failed-precondition', 'Driver is not online and free.');
       }
       const kind = loc.get('vehicleKind') ?? 'ambulance';
-      const wanted = b.get('service') === 'ride' ? b.get('rideVehicle') : 'ambulance';
+      const wanted = (b.get('service') ?? 'ambulance') === 'ambulance' ? 'ambulance' : b.get('rideVehicle');
       if (kind !== wanted) throw new HttpsError('failed-precondition', `This request needs a ${wanted} driver.`);
       const now = Timestamp.now();
       tx.update(ref, {

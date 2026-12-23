@@ -35,7 +35,7 @@ export const RIDE_DISPATCH_POLICY: DispatchPolicy = {
 };
 
 export function dispatchPolicyFor(service: Service, condition: Condition): DispatchPolicy {
-  return service === 'ride' ? RIDE_DISPATCH_POLICY : DISPATCH_POLICIES[condition];
+  return service === 'ambulance' ? DISPATCH_POLICIES[condition] : RIDE_DISPATCH_POLICY;
 }
 
 /** Location fixes older than this are treated as stale and the driver is skipped. */
@@ -104,7 +104,7 @@ export function selectCandidates(params: {
     .slice(0, params.batchSize);
 }
 
-/** Ambulance requests go only to ambulances of a fitting type; rides only to the chosen vehicle. */
+/** Ambulance requests go only to ambulances of a fitting type; rides and deliveries only to the chosen vehicle. */
 export function vehicleMatches(
   c: Pick<DriverCandidate, 'vehicleKind' | 'ambulanceType'>,
   service: Service,
@@ -113,7 +113,7 @@ export function vehicleMatches(
   condition: Condition,
 ): boolean {
   const kind = c.vehicleKind ?? 'ambulance';
-  if (service === 'ride') return rideVehicle != null && kind === rideVehicle;
+  if (service !== 'ambulance') return rideVehicle != null && kind === rideVehicle;
   return kind === 'ambulance' && typeMatches(requestedType, c.ambulanceType, condition);
 }
 

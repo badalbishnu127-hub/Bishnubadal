@@ -136,9 +136,9 @@ class DriverTripScreen extends ConsumerWidget {
         return Scaffold(
           appBar: AppBar(
             title: Row(children: [
-              Expanded(child: Text(b.status.labelFor(l, ride: b.isRide))),
+              Expanded(child: Text(b.status.labelFor(l, ride: b.isRide, delivery: b.isDelivery))),
               if (b.isRide)
-                Chip(avatar: Icon(b.rideVehicle?.icon ?? Icons.two_wheeler, size: 18), label: Text(b.rideVehicle?.label(l) ?? ''))
+                ServiceBadge(b)
               else
                 ConditionBadge(b.condition),
             ]),
@@ -231,7 +231,7 @@ class DriverTripScreen extends ConsumerWidget {
                     if (next != null)
                       BusyButton(
                         key: const Key('advance-status'),
-                        label: next.driverActionFor(l, ride: b.isRide),
+                        label: next.driverActionFor(l, ride: b.isRide, delivery: b.isDelivery),
                         icon: Icons.arrow_forward,
                         color: next == BookingStatus.completed ? AppColors.success : AppColors.red,
                         onPressed: () => _advance(context, ref, b),

@@ -12,7 +12,7 @@ import {
 import { AmbulanceType, Condition, LatLng, RequestedAmbulanceType, RideVehicle, Service, VehicleKind } from '../domain/types';
 import { audit } from '../lib/audit';
 import { col, db, FieldValue, REGION, Timestamp, toMillis } from '../lib/firebase';
-import { messages } from '../lib/messages';
+import { byService, messages } from '../lib/messages';
 import { notifyUsers } from '../lib/notify';
 
 /** Upper bound on drivers who may simultaneously hold an open offer for one booking. */
@@ -105,7 +105,7 @@ async function expireSearch(bookingId: string): Promise<void> {
   });
   if (!done) return;
   await Promise.all([
-    notifyUsers([patientId], { type: 'booking_cancelled', bookingId, priority: 'high', ...((service as Service) === 'ride' ? messages.noRider() : messages.noDriver()) }),
+    notifyUsers([patientId], { type: 'booking_cancelled', bookingId, priority: 'high', ...byService(service as Service, messages.noDriver, messages.noRider, messages.noCourier) }),
     notifyUsers(lastOffered, { type: 'booking_taken', bookingId, inbox: false, priority: 'normal', ...messages.requestTaken() }),
   ]);
 }
@@ -203,11 +203,14 @@ export async function runDispatchRound(
       notifyUsers([c.driverId], {
         type: 'booking_offer',
         bookingId,
-        priority: service === 'ride' ? 'high' : condition === 'critical' ? 'emergency' : 'high',
-        data: service === 'ride' ? { service, rideVehicle: rideVehicle ?? '' } : { condition, caseType: b.caseType ?? 'medical' },
-        ...(service === 'ride'
-          ? messages.newRide(rideVehicle ?? 'bike', c.distanceKm, b.fareEstimate?.amount ?? null)
-          : messages.newRequest(condition, c.distanceKm, b.caseType ?? 'medical', b.injuredCount ?? 1)),
+        priority: service !== 'ambulance' ? 'high' : condition === 'critical' ? 'emergency' : 'high',
+        data: service !== 'ambulance' ? { service, rideVehicle: rideVehicle ?? '' } : { condition, caseType: b.caseType ?? 'medical' },
+        ...byService(
+          service,
+          () => messages.newRequest(condition, c.distanceKm, b.caseType ?? 'medical', b.injuredCount ?? 1),
+          () => messages.newRide(rideVehicle ?? 'bike', c.distanceKm, b.fareEstimate?.amount ?? null),
+          () => messages.newDelivery(rideVehicle ?? 'bike', c.distanceKm, b.fareEstimate?.amount ?? null, b.packageSize ?? 'small'),
+        ),
       }),
     ),
     enqueueTimeout(bookingId, round, delaySec),

@@ -13,6 +13,7 @@
 - [x] One account, two modes: Patient mode / Driver mode switch (`switchMode`), no role question at sign-up
 - [x] Driver registration: licence photo + valid (future) licence expiry, years of driving experience, bluebook photo + bluebook renewal date — all required; expired documents block submission and going online
 - [x] Ride sharing (bike taxi + car taxi): Ambulance / Ride choice on the home screen after login; ride booking with pickup, drop, bike/car fares (NPR, admin-overridable `config/tariffs` → `ride_bike`, `ride_car`), seats for car; shared tracking/trip/rating/cash flow; drivers register as Ambulance, Bike or Car and only get requests for their vehicle; ambulance requests always dispatched before rides
+- [x] Parcel delivery by bike or car: third home option; parcel size (bike: small/medium, car: any), item, receiver name/phone, who pays (sender/receiver); size surcharge on the ride fare; couriers are the bike/car drivers; statuses read "Parcel picked up / Delivered"
 - [ ] Flutter compile check of the accident/third-party, mode-switch and driver-document changes (no Flutter SDK in the cloud container when it was made)
 - [ ] iOS build — requires macOS + Xcode
 - [ ] Real-device verification with production credentials (see docs/TESTING.md)

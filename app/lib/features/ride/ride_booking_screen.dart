@@ -6,6 +6,7 @@ import '../../core/constants/enums.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/failure.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/validators.dart';
 import '../../core/widgets/actions.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/map_view.dart';
@@ -19,10 +20,12 @@ import '../session/session_providers.dart';
 
 enum _PickMode { none, pickup, drop }
 
-/// Ride sharing: pick up, drop, choose bike or car, see the fare, book.
+/// Ride sharing and parcel delivery: pick up, drop, choose bike or car, see the fare, book.
+/// With [delivery] the screen also asks what is sent, its size, the receiver and who pays.
 class RideBookingScreen extends ConsumerStatefulWidget {
-  const RideBookingScreen({super.key, this.initialVehicle});
+  const RideBookingScreen({super.key, this.initialVehicle, this.delivery = false});
   final RideVehicle? initialVehicle;
+  final bool delivery;
 
   @override
   ConsumerState<RideBookingScreen> createState() => _RideBookingScreenState();
@@ -31,6 +34,11 @@ class RideBookingScreen extends ConsumerStatefulWidget {
 class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
   final _mapKey = GlobalKey<MapViewState>();
   final _notes = TextEditingController();
+  final _item = TextEditingController();
+  final _receiverName = TextEditingController();
+  final _receiverPhone = TextEditingController();
+  PackageSize _size = PackageSize.small;
+  DeliveryPayer _payer = DeliveryPayer.sender;
   late RideVehicle _vehicle = widget.initialVehicle ?? RideVehicle.bike;
   int _seats = 1;
   Place? _pickup;
@@ -50,7 +58,9 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
 
   @override
   void dispose() {
-    _notes.dispose();
+    for (final c in [_notes, _item, _receiverName, _receiverPhone]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -75,7 +85,8 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     }
     setState(() => _loadingQuotes = true);
     try {
-      final q = await ref.read(bookingRepositoryProvider).rideQuotes(p, d);
+      final repo = ref.read(bookingRepositoryProvider);
+      final q = widget.delivery ? await repo.deliveryQuotes(p, d, _size) : await repo.rideQuotes(p, d);
       if (mounted) setState(() => _quotes = q);
     } catch (_) {
       if (mounted) setState(() => _quotes = null);
@@ -134,6 +145,39 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
       showSnack(context, l.selectDrop, error: true);
       return;
     }
+    if (widget.delivery) {
+      final phone = Validators.normalizePhone(_receiverPhone.text);
+      if (_item.text.trim().length < 2) {
+        showSnack(context, '${l.whatAreYouSending}: ${l.required}', error: true);
+        return;
+      }
+      if (_receiverName.text.trim().length < 2) {
+        showSnack(context, '${l.receiverName}: ${l.required}', error: true);
+        return;
+      }
+      if (phone == null) {
+        showSnack(context, '${l.receiverPhone}: ${l.invalidPhone}', error: true);
+        return;
+      }
+      try {
+        final id = await ref.read(bookingRepositoryProvider).createDelivery(
+              vehicle: _vehicle,
+              size: _size,
+              pickup: pickup,
+              destination: drop,
+              itemDescription: _item.text,
+              receiverName: _receiverName.text,
+              receiverPhone: phone,
+              payer: _payer,
+              notes: _notes.text,
+              clientRequestId: _requestId,
+            );
+        if (mounted) context.pushReplacement(Routes.tracking(id));
+      } on AppFailure catch (e) {
+        if (mounted) _onFailure(e);
+      }
+      return;
+    }
     try {
       final id = await ref.read(bookingRepositoryProvider).createRide(
             vehicle: _vehicle,
@@ -145,15 +189,26 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
           );
       if (mounted) context.pushReplacement(Routes.tracking(id));
     } on AppFailure catch (e) {
-      if (!mounted) return;
-      final existing = (e.details is Map) ? (e.details as Map)['bookingId'] as String? : null;
-      if (e.code == 'already-exists' && existing != null) {
-        showSnack(context, l.alreadyActive);
-        context.pushReplacement(Routes.tracking(existing));
-      } else {
-        showSnack(context, e.message, error: true);
-      }
+      if (mounted) _onFailure(e);
     }
+  }
+
+  void _onFailure(AppFailure e) {
+    final existing = (e.details is Map) ? (e.details as Map)['bookingId'] as String? : null;
+    if (e.code == 'already-exists' && existing != null) {
+      showSnack(context, context.l10n.alreadyActive);
+      context.pushReplacement(Routes.tracking(existing));
+    } else {
+      showSnack(context, e.message, error: true);
+    }
+  }
+
+  void _setSize(PackageSize size) {
+    setState(() {
+      _size = size;
+      if (!size.fitsOn(_vehicle)) _vehicle = RideVehicle.car;
+    });
+    _refreshQuotes();
   }
 
   @override
@@ -169,7 +224,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final quote = _selectedQuote;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l.bookRide)),
+      appBar: AppBar(title: Text(widget.delivery ? l.sendParcel : l.bookRide)),
       body: Column(
         children: [
           const OfflineBanner(),
@@ -258,11 +313,70 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
+                if (widget.delivery) ...[
+                  SectionTitle(l.parcelSize),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final p in PackageSize.values)
+                        ChoiceChip(
+                          key: Key('parcel-${p.wire}'),
+                          label: Text(p.label(l)),
+                          selected: _size == p,
+                          selectedColor: AppColors.navy,
+                          labelStyle: TextStyle(color: _size == p ? Colors.white : AppColors.navy, fontWeight: FontWeight.w700),
+                          showCheckmark: false,
+                          onSelected: (_) => _setSize(p),
+                        ),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6, bottom: 12),
+                    child: Text(_size.description(l), style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted)),
+                  ),
+                  TextField(
+                    key: const Key('parcel-item'),
+                    controller: _item,
+                    maxLength: 120,
+                    decoration: InputDecoration(labelText: l.whatAreYouSending, hintText: l.whatAreYouSendingHint),
+                  ),
+                  TextField(
+                    controller: _receiverName,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(labelText: l.receiverName),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _receiverPhone,
+                    keyboardType: TextInputType.phone,
+                    decoration: InputDecoration(labelText: l.receiverPhone, prefixText: '+977 '),
+                  ),
+                  const SizedBox(height: 16),
+                  SectionTitle(l.whoPays),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final p in DeliveryPayer.values)
+                        ChoiceChip(
+                          label: Text(p.label(l)),
+                          selected: _payer == p,
+                          selectedColor: AppColors.navy,
+                          labelStyle: TextStyle(color: _payer == p ? Colors.white : AppColors.navy, fontWeight: FontWeight.w700),
+                          showCheckmark: false,
+                          onSelected: (_) => setState(() => _payer = p),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 SectionTitle(l.chooseVehicle),
                 if (_loadingQuotes) const LinearProgressIndicator(),
-                for (final v in RideVehicle.values) ...[
+                for (final v in RideVehicle.values)
+                  if (!widget.delivery || _size.fitsOn(v)) ...[
                   _VehicleOption(
                     vehicle: v,
+                    delivery: widget.delivery,
                     selected: _vehicle == v,
                     quote: _quotes?.options.where((q) => q.vehicle == v).firstOrNull,
                     locale: locale,
@@ -273,7 +387,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                   ),
                   const SizedBox(height: 10),
                 ],
-                if (_vehicle == RideVehicle.car) ...[
+                if (!widget.delivery && _vehicle == RideVehicle.car) ...[
                   SectionTitle(l.passengers),
                   Wrap(
                     spacing: 8,
@@ -294,7 +408,9 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                 TextField(
                   controller: _notes,
                   maxLength: 200,
-                  decoration: InputDecoration(labelText: '${l.noteForRider} (${l.optional})'),
+                  decoration: InputDecoration(
+                    labelText: '${widget.delivery ? l.noteForCourier : l.noteForRider} (${l.optional})',
+                  ),
                 ),
                 if (quote != null)
                   Padding(
@@ -306,10 +422,11 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                   ),
                 BusyButton(
                   key: const Key('submit-ride'),
-                  label: quote == null
-                      ? l.bookVehicle(_vehicle.label(l))
-                      : '${l.bookVehicle(_vehicle.label(l))} · ${Fmt.npr(quote.fare.amount, locale: locale)}',
-                  icon: _vehicle.icon,
+                  label: [
+                    widget.delivery ? l.sendBy(_vehicle.label(l)) : l.bookVehicle(_vehicle.label(l)),
+                    if (quote != null) Fmt.npr(quote.fare.amount, locale: locale),
+                  ].join(' · '),
+                  icon: widget.delivery ? Icons.local_shipping_outlined : _vehicle.icon,
                   color: AppColors.navy,
                   onPressed: _submit,
                 ),
@@ -325,12 +442,14 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
 class _VehicleOption extends StatelessWidget {
   const _VehicleOption({
     required this.vehicle,
+    this.delivery = false,
     required this.selected,
     required this.quote,
     required this.locale,
     required this.onTap,
   });
   final RideVehicle vehicle;
+  final bool delivery;
   final bool selected;
   final RideQuote? quote;
   final String locale;
@@ -341,7 +460,7 @@ class _VehicleOption extends StatelessWidget {
     final l = context.l10n;
     final q = quote;
     final sub = <String>[
-      vehicle.description(l),
+      delivery ? vehicle.deliveryDescription(l) : vehicle.description(l),
       if (q != null && q.nearbyCount > 0 && q.etaMinutes != null) l.nearestEta(q.etaMinutes!),
       if (q != null && q.nearbyCount == 0) l.noneNearbyNow,
     ].join(' · ');

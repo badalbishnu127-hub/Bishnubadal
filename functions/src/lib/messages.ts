@@ -43,6 +43,43 @@ export const messages = {
       ne: `यात्री करिब ${distanceKm.toFixed(1)} कि.मी. टाढा${fare ? ` · करिब रु ${fare}` : ''}। स्वीकार गर्न AMBULINK खोल्नुहोस्।`,
     },
   }),
+  newDelivery: (vehicle: string, distanceKm: number, fare: number | null, size: string) => ({
+    title: {
+      en: `📦 New ${vehicle} delivery (${size} parcel)`,
+      ne: `📦 नयाँ ${vehicle === 'bike' ? 'बाइक' : 'कार'} डेलिभरी (${size === 'small' ? 'सानो' : size === 'medium' ? 'मध्यम' : 'ठूलो'} पार्सल)`,
+    },
+    body: {
+      en: `Pickup about ${distanceKm.toFixed(1)} km away${fare ? ` · about Rs ${fare}` : ''}. Open AMBULINK to accept.`,
+      ne: `पिकअप करिब ${distanceKm.toFixed(1)} कि.मी. टाढा${fare ? ` · करिब रु ${fare}` : ''}। स्वीकार गर्न AMBULINK खोल्नुहोस्।`,
+    },
+  }),
+  deliveryAccepted: (driverName: string, eta: number | null) => ({
+    title: { en: 'Delivery accepted', ne: 'डेलिभरी स्वीकार भयो' },
+    body: {
+      en: `${driverName} is coming to collect your parcel${eta ? ` in about ${eta} min` : ''}.`,
+      ne: `${driverName} तपाईंको पार्सल लिन आउँदै हुनुहुन्छ${eta ? ` (करिब ${eta} मिनेट)` : ''}।`,
+    },
+  }),
+  deliveryStatus: (status: string) => {
+    const map: Record<string, LocalizedText> = {
+      on_the_way: { en: 'Your courier is on the way to the pickup.', ne: 'कुरियर पिकअप स्थानतर्फ आउँदै हुनुहुन्छ।' },
+      arrived: { en: 'Your courier has arrived to collect the parcel.', ne: 'कुरियर पार्सल लिन आइपुग्नुभयो।' },
+      picked_up: { en: 'Parcel collected. On the way to the receiver.', ne: 'पार्सल लिइयो। प्रापकतर्फ जाँदैछ।' },
+      completed: { en: 'Parcel delivered. Please rate your courier.', ne: 'पार्सल पुर्‍याइयो। कृपया कुरियरलाई मूल्याङ्कन गर्नुहोस्।' },
+    };
+    return {
+      title: { en: 'Delivery update', ne: 'डेलिभरी अपडेट' },
+      body: map[status] ?? { en: `Status: ${status}`, ne: `स्थिति: ${status}` },
+    };
+  },
+  noCourier: () => ({
+    title: { en: 'No courier available', ne: 'कुरियर उपलब्ध छैन' },
+    body: { en: 'No courier accepted your delivery. Please try again in a few minutes.', ne: 'कुनै कुरियरले डेलिभरी स्वीकार गरेनन्। केही मिनेटपछि फेरि प्रयास गर्नुहोस्।' },
+  }),
+  courierWithdrew: () => ({
+    title: { en: 'Finding another courier', ne: 'अर्को कुरियर खोज्दै' },
+    body: { en: 'Your courier could not continue. We are finding another one.', ne: 'तपाईंको कुरियरले जारी राख्न सक्नुभएन। अर्को खोज्दैछौं।' },
+  }),
   rideAccepted: (driverName: string, eta: number | null) => ({
     title: { en: 'Ride accepted', ne: 'राइड स्वीकार भयो' },
     body: {
@@ -129,3 +166,10 @@ export const messages = {
     body: { en: 'Your account has been suspended. Contact support.', ne: 'तपाईंको खाता निलम्बित गरिएको छ। सहयोगमा सम्पर्क गर्नुहोस्।' },
   }),
 };
+
+type Msg = { title: LocalizedText; body: LocalizedText };
+
+/** Picks the message variant for the booking's service. */
+export function byService(service: string, ambulance: () => Msg, ride: () => Msg, delivery: () => Msg): Msg {
+  return service === 'delivery' ? delivery() : service === 'ride' ? ride() : ambulance();
+}
