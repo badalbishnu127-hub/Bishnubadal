@@ -226,10 +226,16 @@ class BookingRepository {
     required String receiverName,
     required String receiverPhone,
     required DeliveryPayer payer,
+    String? senderName,
+    String? senderPhone,
+    double? itemValue,
     String? notes,
     required String clientRequestId,
   }) async {
     final res = await _fn.call('createDelivery', {
+      if (senderName != null && senderName.trim().isNotEmpty) 'senderName': senderName.trim(),
+      'senderPhone': ?senderPhone,
+      'itemValue': ?itemValue,
       'vehicle': vehicle.wire,
       'packageSize': size.wire,
       'pickup': pickup.toMap(),
@@ -249,10 +255,13 @@ class BookingRepository {
     required Place pickup,
     required Place destination,
     int seats = 1,
+    String? passengerName,
+    String? passengerPhone,
     String? notes,
     required String clientRequestId,
   }) async {
     final res = await _fn.call('createRide', {
+      if (passengerPhone != null) ...{'passengerName': passengerName?.trim(), 'passengerPhone': passengerPhone},
       'vehicle': vehicle.wire,
       'pickup': pickup.toMap(),
       'destination': destination.toMap(),

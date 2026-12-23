@@ -258,6 +258,8 @@ class CaseSummary extends StatelessWidget {
               [
                 l.rideRequest(v?.label(l) ?? ''),
                 if (b.seats > 1) l.passengersCount(b.seats),
+                if (b.requestedForOther) '${l.passenger}: ${b.patientName} · ${b.patientPhone}',
+                if (b.requestedForOther && showRequesterContact) l.bookedBy('${b.requesterName ?? ''} ${b.requesterPhone ?? ''}'.trim()),
                 if (b.fareEstimate != null) 'Rs ${b.fareEstimate!.amount.round()}',
               ].join(' · '),
               style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy),
@@ -342,6 +344,7 @@ class DeliverySummary extends StatelessWidget {
               child: Text(
                 [
                   if (b.itemDescription.isNotEmpty) b.itemDescription,
+                  if (b.itemValue != null) '${l.itemValue}: Rs ${b.itemValue!.round()}',
                   b.packageSize.label(l),
                   b.rideVehicle?.label(l) ?? '',
                   if (b.fareEstimate != null) 'Rs ${b.fareEstimate!.amount.round()}',
@@ -355,7 +358,14 @@ class DeliverySummary extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 26),
           child: Text(
-            '${l.receiver}: ${b.receiverName ?? ''}${showReceiver && b.receiverPhone != null ? ' · ${b.receiverPhone}' : ''}'
+            '${l.sender}: ${b.senderName ?? b.patientName} · ${b.senderPhone ?? b.patientPhone}',
+            style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 26),
+          child: Text(
+            '${l.receiver}: ${b.receiverName ?? ''}${b.receiverPhone != null ? ' · ${b.receiverPhone}' : ''}'
             ' · ${b.payer == DeliveryPayer.sender ? l.senderPays : l.payerReceiver}',
             style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
           ),

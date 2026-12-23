@@ -923,6 +923,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOutConfirm => 'Sign out of AMBULINK?';
 
   @override
+  String get bookForSomeoneElse => 'Book for someone else';
+
+  @override
+  String get bookForSomeoneElseDesc => 'The rider will call this person, not you';
+
+  @override
+  String get passenger => 'Passenger';
+
+  @override
+  String get passengerName => 'Passenger name';
+
+  @override
+  String get passengerPhone => 'Passenger phone';
+
+  @override
+  String bookedBy(String who) {
+    return 'Booked by $who';
+  }
+
+  @override
+  String get sender => 'Sender';
+
+  @override
+  String get senderName => 'Sender name';
+
+  @override
+  String get senderPhone => 'Sender phone';
+
+  @override
+  String get senderDefaultHint => 'Leave blank if you hand over the parcel yourself';
+
+  @override
+  String get itemValue => 'Item value';
+
+  @override
+  String get itemValueHint => 'Price of the goods, so the courier knows how carefully to carry it';
+
+  @override
   String get senderPays => 'Sender pays';
 
   @override

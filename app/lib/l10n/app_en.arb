@@ -541,5 +541,18 @@
   "noCourierFound": "No courier accepted this time. Please try again.",
   "markParcelCollected": "Parcel collected",
   "markParcelDelivered": "Parcel delivered",
-  "senderPays": "Sender pays"
+  "senderPays": "Sender pays",
+  "bookForSomeoneElse": "Book for someone else",
+  "bookForSomeoneElseDesc": "The rider will call this person, not you",
+  "passenger": "Passenger",
+  "passengerName": "Passenger name",
+  "passengerPhone": "Passenger phone",
+  "bookedBy": "Booked by {who}",
+  "@bookedBy": {"placeholders": {"who": {"type": "String"}}},
+  "sender": "Sender",
+  "senderName": "Sender name",
+  "senderPhone": "Sender phone",
+  "senderDefaultHint": "Leave blank if you hand over the parcel yourself",
+  "itemValue": "Item value",
+  "itemValueHint": "Price of the goods, so the courier knows how carefully to carry it"
 }

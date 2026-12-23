@@ -37,6 +37,12 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
   final _item = TextEditingController();
   final _receiverName = TextEditingController();
   final _receiverPhone = TextEditingController();
+  final _senderName = TextEditingController();
+  final _senderPhone = TextEditingController();
+  final _itemValue = TextEditingController();
+  final _passengerName = TextEditingController();
+  final _passengerPhone = TextEditingController();
+  bool _forSomeoneElse = false;
   PackageSize _size = PackageSize.small;
   DeliveryPayer _payer = DeliveryPayer.sender;
   late RideVehicle _vehicle = widget.initialVehicle ?? RideVehicle.bike;
@@ -58,7 +64,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
 
   @override
   void dispose() {
-    for (final c in [_notes, _item, _receiverName, _receiverPhone]) {
+    for (final c in [_notes, _item, _receiverName, _receiverPhone, _senderName, _senderPhone, _itemValue, _passengerName, _passengerPhone]) {
       c.dispose();
     }
     super.dispose();
@@ -159,6 +165,19 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
         showSnack(context, '${l.receiverPhone}: ${l.invalidPhone}', error: true);
         return;
       }
+      String? senderPhone;
+      if (_senderPhone.text.trim().isNotEmpty) {
+        senderPhone = Validators.normalizePhone(_senderPhone.text);
+        if (senderPhone == null) {
+          showSnack(context, '${l.senderPhone}: ${l.invalidPhone}', error: true);
+          return;
+        }
+      }
+      final value = _itemValue.text.trim().isEmpty ? null : double.tryParse(_itemValue.text.trim());
+      if (_itemValue.text.trim().isNotEmpty && (value == null || value < 0)) {
+        showSnack(context, '${l.itemValue}: ${l.required}', error: true);
+        return;
+      }
       try {
         final id = await ref.read(bookingRepositoryProvider).createDelivery(
               vehicle: _vehicle,
@@ -169,6 +188,9 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
               receiverName: _receiverName.text,
               receiverPhone: phone,
               payer: _payer,
+              senderName: _senderName.text,
+              senderPhone: senderPhone,
+              itemValue: value,
               notes: _notes.text,
               clientRequestId: _requestId,
             );
@@ -178,8 +200,22 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
       }
       return;
     }
+    String? passengerPhone;
+    if (_forSomeoneElse) {
+      passengerPhone = Validators.normalizePhone(_passengerPhone.text);
+      if (_passengerName.text.trim().length < 2) {
+        showSnack(context, '${l.passengerName}: ${l.required}', error: true);
+        return;
+      }
+      if (passengerPhone == null) {
+        showSnack(context, '${l.passengerPhone}: ${l.invalidPhone}', error: true);
+        return;
+      }
+    }
     try {
       final id = await ref.read(bookingRepositoryProvider).createRide(
+            passengerName: _forSomeoneElse ? _passengerName.text : null,
+            passengerPhone: passengerPhone,
             vehicle: _vehicle,
             pickup: pickup,
             destination: drop,
@@ -342,6 +378,31 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                     decoration: InputDecoration(labelText: l.whatAreYouSending, hintText: l.whatAreYouSendingHint),
                   ),
                   TextField(
+                    key: const Key('parcel-value'),
+                    controller: _itemValue,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      labelText: '${l.itemValue} (${l.optional})',
+                      prefixText: 'Rs ',
+                      helperText: l.itemValueHint,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SectionTitle(l.sender),
+                  TextField(
+                    controller: _senderName,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(labelText: '${l.senderName} (${l.optional})', helperText: l.senderDefaultHint),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _senderPhone,
+                    keyboardType: TextInputType.phone,
+                    decoration: InputDecoration(labelText: '${l.senderPhone} (${l.optional})', prefixText: '+977 '),
+                  ),
+                  const SizedBox(height: 16),
+                  SectionTitle(l.receiver),
+                  TextField(
                     controller: _receiverName,
                     textCapitalization: TextCapitalization.words,
                     decoration: InputDecoration(labelText: l.receiverName),
@@ -386,6 +447,30 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                     }),
                   ),
                   const SizedBox(height: 10),
+                ],
+                if (!widget.delivery) ...[
+                  SwitchListTile(
+                    key: const Key('ride-for-other'),
+                    contentPadding: EdgeInsets.zero,
+                    value: _forSomeoneElse,
+                    onChanged: (v) => setState(() => _forSomeoneElse = v),
+                    title: Text(l.bookForSomeoneElse),
+                    subtitle: Text(l.bookForSomeoneElseDesc, style: const TextStyle(fontSize: 12.5)),
+                  ),
+                  if (_forSomeoneElse) ...[
+                    TextField(
+                      controller: _passengerName,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: InputDecoration(labelText: l.passengerName),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _passengerPhone,
+                      keyboardType: TextInputType.phone,
+                      decoration: InputDecoration(labelText: l.passengerPhone, prefixText: '+977 '),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                 ],
                 if (!widget.delivery && _vehicle == RideVehicle.car) ...[
                   SectionTitle(l.passengers),

@@ -393,5 +393,17 @@
   "noCourierFound": "यस पटक कुनै कुरियरले स्वीकार गरेनन्। फेरि प्रयास गर्नुहोस्।",
   "markParcelCollected": "पार्सल लिएँ",
   "markParcelDelivered": "पार्सल पुर्‍याएँ",
-  "senderPays": "पठाउनेले तिर्छ"
+  "senderPays": "पठाउनेले तिर्छ",
+  "bookForSomeoneElse": "अरू कसैको लागि बुक गर्नुहोस्",
+  "bookForSomeoneElseDesc": "चालकले तपाईंलाई होइन, यो व्यक्तिलाई फोन गर्नुहुन्छ",
+  "passenger": "यात्री",
+  "passengerName": "यात्रीको नाम",
+  "passengerPhone": "यात्रीको फोन",
+  "bookedBy": "बुक गर्ने: {who}",
+  "sender": "पठाउने",
+  "senderName": "पठाउनेको नाम",
+  "senderPhone": "पठाउनेको फोन",
+  "senderDefaultHint": "पार्सल आफैं दिने भए खाली छोड्नुहोस्",
+  "itemValue": "सामानको मूल्य",
+  "itemValueHint": "सामानको मूल्य, ताकि कुरियरले कति ध्यान दिने थाहा पाऊन्"
 }

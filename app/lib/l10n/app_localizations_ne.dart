@@ -922,6 +922,44 @@ class AppLocalizationsNe extends AppLocalizations {
   String get signOutConfirm => 'AMBULINK बाट साइन आउट गर्ने?';
 
   @override
+  String get bookForSomeoneElse => 'अरू कसैको लागि बुक गर्नुहोस्';
+
+  @override
+  String get bookForSomeoneElseDesc => 'चालकले तपाईंलाई होइन, यो व्यक्तिलाई फोन गर्नुहुन्छ';
+
+  @override
+  String get passenger => 'यात्री';
+
+  @override
+  String get passengerName => 'यात्रीको नाम';
+
+  @override
+  String get passengerPhone => 'यात्रीको फोन';
+
+  @override
+  String bookedBy(String who) {
+    return 'बुक गर्ने: $who';
+  }
+
+  @override
+  String get sender => 'पठाउने';
+
+  @override
+  String get senderName => 'पठाउनेको नाम';
+
+  @override
+  String get senderPhone => 'पठाउनेको फोन';
+
+  @override
+  String get senderDefaultHint => 'पार्सल आफैं दिने भए खाली छोड्नुहोस्';
+
+  @override
+  String get itemValue => 'सामानको मूल्य';
+
+  @override
+  String get itemValueHint => 'सामानको मूल्य, ताकि कुरियरले कति ध्यान दिने थाहा पाऊन्';
+
+  @override
   String get senderPays => 'पठाउनेले तिर्छ';
 
   @override

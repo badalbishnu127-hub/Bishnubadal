@@ -1775,6 +1775,78 @@ abstract class AppLocalizations {
   /// **'Sign out of AMBULINK?'**
   String get signOutConfirm;
 
+  /// No description provided for @bookForSomeoneElse.
+  ///
+  /// In en, this message translates to:
+  /// **'Book for someone else'**
+  String get bookForSomeoneElse;
+
+  /// No description provided for @bookForSomeoneElseDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The rider will call this person, not you'**
+  String get bookForSomeoneElseDesc;
+
+  /// No description provided for @passenger.
+  ///
+  /// In en, this message translates to:
+  /// **'Passenger'**
+  String get passenger;
+
+  /// No description provided for @passengerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Passenger name'**
+  String get passengerName;
+
+  /// No description provided for @passengerPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Passenger phone'**
+  String get passengerPhone;
+
+  /// No description provided for @bookedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked by {who}'**
+  String bookedBy(String who);
+
+  /// No description provided for @sender.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender'**
+  String get sender;
+
+  /// No description provided for @senderName.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender name'**
+  String get senderName;
+
+  /// No description provided for @senderPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender phone'**
+  String get senderPhone;
+
+  /// No description provided for @senderDefaultHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave blank if you hand over the parcel yourself'**
+  String get senderDefaultHint;
+
+  /// No description provided for @itemValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Item value'**
+  String get itemValue;
+
+  /// No description provided for @itemValueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Price of the goods, so the courier knows how carefully to carry it'**
+  String get itemValueHint;
+
   /// No description provided for @senderPays.
   ///
   /// In en, this message translates to:

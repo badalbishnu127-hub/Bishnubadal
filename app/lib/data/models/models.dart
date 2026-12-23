@@ -311,6 +311,9 @@ class Booking {
     this.receiverName,
     this.receiverPhone,
     this.payer = DeliveryPayer.sender,
+    this.itemValue,
+    this.senderName,
+    this.senderPhone,
   });
 
   final String id;
@@ -322,6 +325,9 @@ class Booking {
   final String? receiverName;
   final String? receiverPhone;
   final DeliveryPayer payer;
+  final double? itemValue;
+  final String? senderName;
+  final String? senderPhone;
   final String patientId;
   final String patientName;
   final String patientPhone;
@@ -381,6 +387,9 @@ class Booking {
       receiverName: _s(m['receiverName']),
       receiverPhone: _s(m['receiverPhone']),
       payer: DeliveryPayer.fromWire(_s(m['payer'])),
+      itemValue: _d(m['itemValue']),
+      senderName: _s(m['senderName']),
+      senderPhone: _s(m['senderPhone']),
       patientId: _s(m['patientId']) ?? '',
       patientName: _s(m['patientName']) ?? '',
       patientPhone: _s(m['patientPhone']) ?? '',

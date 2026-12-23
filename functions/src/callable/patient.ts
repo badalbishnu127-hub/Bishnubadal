@@ -330,6 +330,9 @@ export const createRide = callable<unknown, unknown>('createRide', async (raw, c
   }
   const notes = v.str(data.notes, 'notes', { max: 200, optional: true }) ?? '';
   const requestId = data.clientRequestId ? v.id(data.clientRequestId, 'clientRequestId') : null;
+  // A ride booked for someone else: the passenger's name and phone go to the rider.
+  const passengerPhone = data.passengerPhone ? v.e164(data.passengerPhone, 'passengerPhone') : null;
+  const passengerName = passengerPhone ? v.requiredStr(data.passengerName, 'passengerName', 80, 2) : null;
 
   const userSnap = await col.users().doc(ctx.uid).get();
   if (!userSnap.exists || userSnap.get('role') !== 'patient') {
@@ -359,9 +362,9 @@ export const createRide = callable<unknown, unknown>('createRide', async (raw, c
       rideVehicle: vehicle,
       seats,
       patientId: ctx.uid,
-      patientName: userSnap.get('displayName') ?? 'Passenger',
-      patientPhone: ctx.phone,
-      requesterRelation: 'self',
+      patientName: passengerName ?? userSnap.get('displayName') ?? 'Passenger',
+      patientPhone: passengerPhone ?? ctx.phone,
+      requesterRelation: passengerPhone ? 'known' : 'self',
       requesterName: userSnap.get('displayName') ?? null,
       requesterPhone: ctx.phone,
       caseType: null,
@@ -436,6 +439,12 @@ export const createDelivery = callable<unknown, unknown>('createDelivery', async
   const receiverName = v.requiredStr(data.receiverName, 'receiverName', 80, 2);
   const receiverPhone = v.e164(data.receiverPhone, 'receiverPhone');
   const payer = v.deliveryPayer(data.payer);
+  // Person who hands over the parcel at pickup (defaults to the account holder).
+  const senderPhone = data.senderPhone ? v.e164(data.senderPhone, 'senderPhone') : ctx.phone;
+  const senderNameIn = v.str(data.senderName, 'senderName', { max: 80, optional: true });
+  // Declared value of the goods in NPR (for the courier's care and any claim).
+  const itemValue = data.itemValue === undefined || data.itemValue === null ? null : v.money(data.itemValue, 'itemValue');
+  if (itemValue !== null && itemValue > 1_000_000) throw new HttpsError('invalid-argument', 'Item value is too high for delivery.');
   const notes = v.str(data.notes, 'notes', { max: 200, optional: true }) ?? '';
   const requestId = data.clientRequestId ? v.id(data.clientRequestId, 'clientRequestId') : null;
 
@@ -470,12 +479,15 @@ export const createDelivery = callable<unknown, unknown>('createDelivery', async
       receiverName,
       receiverPhone,
       payer,
+      itemValue,
+      senderName: senderNameIn ?? userSnap.get('displayName') ?? 'Sender',
+      senderPhone,
       seats: 0,
       patientId: ctx.uid,
-      // The sender is the customer on the booking.
-      patientName: userSnap.get('displayName') ?? 'Sender',
-      patientPhone: ctx.phone,
-      requesterRelation: 'self',
+      // The sender is the contact at pickup.
+      patientName: senderNameIn ?? userSnap.get('displayName') ?? 'Sender',
+      patientPhone: senderPhone,
+      requesterRelation: senderPhone === ctx.phone ? 'self' : 'known',
       requesterName: userSnap.get('displayName') ?? null,
       requesterPhone: ctx.phone,
       caseType: null,
