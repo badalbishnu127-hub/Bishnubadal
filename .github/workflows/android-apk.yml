@@ -41,7 +41,9 @@ jobs:
                   "mobilesdk_app_id": "1:217513089490:android:5ddfe24561e9b4d38ad00b",
                   "android_client_info": { "package_name": "com.ambulink.app" }
                 },
-                "oauth_client": [],
+                "oauth_client": [
+                  { "client_id": "217513089490-ci01q1umo1rg92o7g0atka3lpkqsfb7h.apps.googleusercontent.com", "client_type": 3 }
+                ],
                 "api_key": [{ "current_key": "AIzaSyCz65-FTgyylHjF0poEcNknOCfh_FdJXcg" }],
                 "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
               }
@@ -49,10 +51,13 @@ jobs:
             "configuration_version": "1"
           }
           JSON
+      - name: Test signing key (public, test builds only)
+        run: |
+          printf 'storeFile=../test-signing/ambulink-test.jks\nstorePassword=ambulinktest\nkeyAlias=ambulinktest\nkeyPassword=ambulinktest\n' > android/key.properties
       - name: Build APK
         run: |
           set -o pipefail
-          { flutter --version; flutter pub get; flutter analyze --no-fatal-infos --no-fatal-warnings || true; flutter build apk --release; } 2>&1 | tee ../build-log.txt
+          { flutter --version; flutter pub get; flutter analyze --no-fatal-infos --no-fatal-warnings || true; flutter build apk --release --dart-define=GOOGLE_SERVER_CLIENT_ID=217513089490-ci01q1umo1rg92o7g0atka3lpkqsfb7h.apps.googleusercontent.com; } 2>&1 | tee ../build-log.txt
       # Logs need a GitHub sign-in; on failure, publish the build log next to the release so it can be read.
       - name: Log tail
         if: failure()
