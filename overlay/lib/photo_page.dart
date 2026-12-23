@@ -28,53 +28,64 @@ class PhotoGroup {
 List<List<int>> _analyzeBatch(List<Uint8List> thumbs) {
   final out = <List<int>>[];
   for (final b in thumbs) {
-    final im = img.decodeImage(b);
+    final im = b.isEmpty ? null : img.decodeJpg(b) ?? img.decodeImage(b);
     if (im == null) {
       out.add([0, -1]);
       continue;
     }
-    final g = img.grayscale(img.copyResize(im, width: 9, height: 8));
+    final gray = img.grayscale(im);
+    // dHash: 9x8 sano photo
+    final g = img.copyResize(gray, width: 9, height: 8, interpolation: img.Interpolation.average);
     var h = 0;
     for (var y = 0; y < 8; y++) {
       for (var x = 0; x < 8; x++) {
-        final l = g.getPixel(x, y).r;
-        final r = g.getPixel(x + 1, y).r;
-        h = (h << 1) | (l > r ? 1 : 0);
+        h = (h << 1) | (g.getPixel(x, y).r > g.getPixel(x + 1, y).r ? 1 : 0);
       }
     }
-    // Laplacian variance: dhamilo photo ma kam hunchha
-    final s = img.grayscale(img.copyResize(im, width: 128));
-    final w = s.width, hh = s.height;
+    // Laplacian variance (sano thumbnail mai): dhamilo photo ma kam hunchha
+    final w = gray.width, hh = gray.height;
+    final px = List<num>.filled(w * hh, 0);
+    for (var y = 0; y < hh; y++) {
+      for (var x = 0; x < w; x++) {
+        px[y * w + x] = gray.getPixel(x, y).r;
+      }
+    }
     var sum = 0.0, sum2 = 0.0, n = 0;
     for (var y = 1; y < hh - 1; y++) {
+      final r = y * w;
       for (var x = 1; x < w - 1; x++) {
-        final v = 4 * s.getPixel(x, y).r -
-            s.getPixel(x - 1, y).r -
-            s.getPixel(x + 1, y).r -
-            s.getPixel(x, y - 1).r -
-            s.getPixel(x, y + 1).r;
+        final v = 4 * px[r + x] - px[r + x - 1] - px[r + x + 1] - px[r - w + x] - px[r + w + x];
         sum += v;
         sum2 += v * v;
         n++;
       }
     }
-    final mean = n == 0 ? 0 : sum / n;
-    final varr = n == 0 ? 0 : sum2 / n - mean * mean;
+    final mean = n == 0 ? 0.0 : sum / n;
+    final varr = n == 0 ? 0.0 : sum2 / n - mean * mean;
     out.add([h, (varr * 1000).round()]);
   }
   return out;
 }
 
-int _bits(int x) {
-  var c = 0;
+final _pop8 = List<int>.generate(256, (i) {
+  var c = 0, x = i;
   while (x != 0) {
     x &= x - 1;
     c++;
   }
   return c;
+});
+
+int _bits(int x) {
+  var c = 0;
+  for (var k = 0; k < 8; k++) {
+    c += _pop8[(x >> (k * 8)) & 0xff];
+  }
+  return c;
 }
 
-/// hashes -> samuha (index list). distance 0 = duplicate, <=6 = milto julto
+/// hashes -> samuha. Chhito: 8 ota tukra ma bucket (distance <= 7 bhaye kam
+/// se kam euta tukra ustai hunchha), bucket bhitra matra milaune.
 List<List<int>> _groupHashes(List<int> hashes, int maxDist) {
   final n = hashes.length;
   final parent = List<int>.generate(n, (i) => i);
@@ -86,13 +97,23 @@ List<List<int>> _groupHashes(List<int> hashes, int maxDist) {
     return i;
   }
 
-  for (var i = 0; i < n; i++) {
-    if (hashes[i] == 0) continue;
-    for (var j = i + 1; j < n; j++) {
-      if (hashes[j] == 0) continue;
-      if (_bits(hashes[i] ^ hashes[j]) <= maxDist) {
-        final a = find(i), b = find(j);
-        if (a != b) parent[b] = a;
+  for (var k = 0; k < 8; k++) {
+    final buckets = <int, List<int>>{};
+    for (var i = 0; i < n; i++) {
+      if (hashes[i] == 0) continue;
+      buckets.putIfAbsent((hashes[i] >> (k * 8)) & 0xff, () => []).add(i);
+    }
+    for (final list in buckets.values) {
+      if (list.length < 2 || list.length > 3000) continue;
+      for (var a = 0; a < list.length; a++) {
+        final i = list[a];
+        for (var c = a + 1; c < list.length; c++) {
+          final j = list[c];
+          if (_bits(hashes[i] ^ hashes[j]) <= maxDist) {
+            final x = find(i), y = find(j);
+            if (x != y) parent[y] = x;
+          }
+        }
       }
     }
   }
@@ -117,6 +138,7 @@ class PhotoCleanerPage extends StatefulWidget {
 
 class _PhotoCleanerPageState extends State<PhotoCleanerPage> {
   bool _scanning = false;
+  bool _grouping = false;
   int _done = 0, _total = 0;
   List<PhotoGroup>? _groups;
   final Set<String> _selected = {};
@@ -138,6 +160,7 @@ class _PhotoCleanerPageState extends State<PhotoCleanerPage> {
     }
     setState(() {
       _scanning = true;
+      _grouping = false;
       _error = null;
       _groups = null;
       _selected.clear();
@@ -157,15 +180,21 @@ class _PhotoCleanerPageState extends State<PhotoCleanerPage> {
     setState(() {});
 
     final infos = <PhotoInfo>[];
-    const page = 60;
-    for (var p = 0; p * page < _total; p++) {
-      final assets = await all.getAssetListPaged(page: p, size: page);
-      final thumbs = <Uint8List>[];
-      for (final a in assets) {
-        final t = await a.thumbnailDataWithSize(const ThumbnailSize(256, 256), quality: 80);
-        thumbs.add(t ?? Uint8List(0));
-      }
-      final res = await _runAnalyze(thumbs);
+    const page = 120;
+    Future<List<Uint8List>> thumbsOf(List<AssetEntity> assets) => Future.wait(assets.map(
+        (a) => a
+            .thumbnailDataWithSize(const ThumbnailSize(96, 96), quality: 70)
+            .then((t) => t ?? Uint8List(0), onError: (_) => Uint8List(0))));
+
+    var assets = await all.getAssetListPaged(page: 0, size: page);
+    var thumbs = await thumbsOf(assets);
+    for (var p = 0; assets.isNotEmpty; p++) {
+      // Yo page jaanch hundai garda arko page ko thumbnail lyaune
+      final analysis = _runAnalyze(thumbs);
+      final nextAssets = (p + 1) * page < _total
+          ? all.getAssetListPaged(page: p + 1, size: page)
+          : Future.value(<AssetEntity>[]);
+      final res = await analysis;
       for (var i = 0; i < assets.length; i++) {
         final a = assets[i];
         final path = '${a.relativePath ?? ''}/${a.title ?? ''}'.toLowerCase();
@@ -174,7 +203,10 @@ class _PhotoCleanerPageState extends State<PhotoCleanerPage> {
       }
       if (!mounted) return;
       setState(() => _done = infos.length);
+      assets = await nextAssets;
+      thumbs = assets.isEmpty ? <Uint8List>[] : await thumbsOf(assets);
     }
+    if (mounted) setState(() => _grouping = true);
 
     final hashes = infos.map((e) => e.hash).toList();
     final similar = await _runGroup(hashes, 6);
@@ -211,6 +243,7 @@ class _PhotoCleanerPageState extends State<PhotoCleanerPage> {
     setState(() {
       _groups = groups;
       _scanning = false;
+      _grouping = false;
     });
   }
 
@@ -277,15 +310,18 @@ class _PhotoCleanerPageState extends State<PhotoCleanerPage> {
     );
   }
 
-  Widget _grid(List<PhotoInfo> photos, {bool markBest = false}) => GridView.count(
-        crossAxisCount: 4,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 3,
-        crossAxisSpacing: 3,
-        children: [
-          for (var i = 0; i < photos.length; i++) _tile(photos[i], best: markBest && i == 0)
-        ],
+  /// Lazy grid: screen ma dekhine photo matra load hunchha
+  Widget _grid(List<PhotoInfo> photos, {bool markBest = false, EdgeInsets pad = EdgeInsets.zero}) =>
+      SliverPadding(
+        padding: pad,
+        sliver: SliverGrid(
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4, mainAxisSpacing: 3, crossAxisSpacing: 3),
+          delegate: SliverChildBuilderDelegate(
+            (_, i) => _tile(photos[i], best: markBest && i == 0),
+            childCount: photos.length,
+          ),
+        ),
       );
 
   @override
@@ -315,7 +351,7 @@ class _PhotoCleanerPageState extends State<PhotoCleanerPage> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   CircularProgressIndicator(value: _total == 0 ? null : _done / _total),
                   const SizedBox(height: 16),
-                  Text('Photo jaanch gardai... $_done / $_total'),
+                  Text(_grouping ? 'Milto julto photo milaudai...' : 'Photo jaanch gardai... $_done / $_total'),
                 ]),
               ),
             )
@@ -355,12 +391,17 @@ class _PhotoCleanerPageState extends State<PhotoCleanerPage> {
                         TextButton(onPressed: _scan, child: const Text('Pheri scan garnus')),
                       ]),
                     )
-                  : ListView(
-                      padding: const EdgeInsets.only(bottom: 24),
-                      children: [
+                  : CustomScrollView(
+                      slivers: [
                         for (final kind in const ['dup', 'similar', 'shot', 'blur'])
                           ..._section(kind, groups.where((g) => g.kind == kind).toList()),
-                        Center(child: TextButton(onPressed: _scan, child: const Text('Pheri scan garnus'))),
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 24),
+                            child: Center(
+                                child: TextButton(onPressed: _scan, child: const Text('Pheri scan garnus'))),
+                          ),
+                        ),
                       ],
                     ),
     );
@@ -371,7 +412,7 @@ class _PhotoCleanerPageState extends State<PhotoCleanerPage> {
     final all = gs.expand((g) => g.photos).toList();
     final multi = kind == 'dup' || kind == 'similar';
     return [
-      Padding(
+      SliverToBoxAdapter(child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 8, 6),
         child: Row(children: [
           Expanded(
@@ -391,12 +432,12 @@ class _PhotoCleanerPageState extends State<PhotoCleanerPage> {
             child: const Text('Sabai chhannus'),
           ),
         ]),
-      ),
+      )),
       if (multi)
         for (final g in gs)
-          Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 10), child: _grid(g.photos, markBest: true))
+          _grid(g.photos, markBest: true, pad: const EdgeInsets.fromLTRB(8, 0, 8, 10))
       else
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: _grid(all)),
+        _grid(all, pad: const EdgeInsets.symmetric(horizontal: 8)),
     ];
   }
 }
