@@ -28,10 +28,19 @@ export function BookingTable({ docs }: { docs: Doc[] }) {
           <tr key={b.id} className={b.condition === 'critical' && ACTIVE_STATUSES.includes(b.status) ? 'row-critical' : ''}>
             <td>{fmtDate(b.createdAt)}</td>
             <td>
-              <Badge value={b.condition} />
-              <div className="muted small">
-                {b.caseType === 'accident' ? `Accident · ${b.injuredCount ?? 1} injured` : 'Medical'}
-              </div>
+              {b.service === 'ride' ? (
+                <>
+                  <Badge value={`ride_${b.rideVehicle ?? 'bike'}`} />
+                  <div className="muted small">Ride · {b.rideVehicle === 'car' ? 'Car' : 'Bike'}</div>
+                </>
+              ) : (
+                <>
+                  <Badge value={b.condition} />
+                  <div className="muted small">
+                    {b.caseType === 'accident' ? `Accident · ${b.injuredCount ?? 1} injured` : 'Medical'}
+                  </div>
+                </>
+              )}
             </td>
             <td>
               <Badge value={b.status} />

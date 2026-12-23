@@ -29,7 +29,7 @@ class BookingDetailsScreen extends ConsumerWidget {
               return ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  Row(children: [ConditionBadge(b.condition), const SizedBox(width: 8), StatusChip(b.status)]),
+                  Row(children: [ServiceBadge(b), const SizedBox(width: 8), StatusChip(b.status, ride: b.isRide)]),
                   const SizedBox(height: 14),
                   AppCard(
                     child: Column(
@@ -40,7 +40,12 @@ class BookingDetailsScreen extends ConsumerWidget {
                         const SizedBox(height: 10),
                         PlaceTile(icon: Icons.my_location, color: AppColors.red, label: l.pickup, place: b.pickup),
                         const SizedBox(height: 10),
-                        PlaceTile(icon: Icons.local_hospital, color: AppColors.navy, label: l.destination, place: b.destination),
+                        PlaceTile(
+                          icon: b.isRide ? Icons.place : Icons.local_hospital,
+                          color: AppColors.navy,
+                          label: b.isRide ? l.dropLocation : l.destination,
+                          place: b.destination,
+                        ),
                         if (b.driver != null) ...[
                           const Divider(height: 24),
                           InfoRow(icon: Icons.person, label: l.yourDriver, value: b.driver!.name),
@@ -54,7 +59,9 @@ class BookingDetailsScreen extends ConsumerWidget {
                               ? l.paid('Rs ${Fmt.npr(b.paymentAmount!, locale: locale)}')
                               : (b.fareEstimate == null
                                   ? '—'
-                                  : l.fareRange(Fmt.npr(b.fareEstimate!.low, locale: locale), Fmt.npr(b.fareEstimate!.high, locale: locale))),
+                                  : b.isRide
+                                      ? 'Rs ${Fmt.npr(b.fareEstimate!.amount, locale: locale)}'
+                                      : l.fareRange(Fmt.npr(b.fareEstimate!.low, locale: locale), Fmt.npr(b.fareEstimate!.high, locale: locale))),
                         ),
                       ],
                     ),

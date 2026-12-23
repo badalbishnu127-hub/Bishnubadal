@@ -84,11 +84,12 @@ export default function DriverDetail() {
           </dl>
         </div>
         <div className="card">
-          <h3>Ambulance</h3>
+          <h3>Vehicle</h3>
           {a ? (
             <dl>
+              <dt>Kind</dt><dd>{label(a.kind ?? 'ambulance')}</dd>
               <dt>Registration</dt><dd>{a.registrationNumber}</dd>
-              <dt>Type</dt><dd>{label(a.type)}</dd>
+              {(a.kind ?? 'ambulance') === 'ambulance' && (<><dt>Type</dt><dd>{label(a.type)}</dd></>)}
               <dt>Model</dt><dd>{a.model || '—'}</dd>
               <dt>Bluebook valid until</dt><dd>{fmtDate(a.bluebookValidUntil)} <ExpiryFlag v={a.bluebookValidUntil} /></dd>
             </dl>

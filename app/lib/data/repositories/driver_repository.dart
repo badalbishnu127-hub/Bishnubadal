@@ -54,6 +54,7 @@ class DriverRepository {
 
   Future<void> saveAmbulance(
     String uid, {
+    VehicleKind kind = VehicleKind.ambulance,
     required String registrationNumber,
     required AmbulanceType type,
     String? model,
@@ -66,8 +67,10 @@ class DriverRepository {
     try {
       await _ambulance(uid).set({
         'driverId': uid,
+        'kind': kind.wire,
         'registrationNumber': registrationNumber.trim().toUpperCase(),
-        'type': type.wire,
+        // Ride vehicles have no ambulance type.
+        'type': kind == VehicleKind.ambulance ? type.wire : null,
         'model': (model?.trim().isEmpty ?? true) ? null : model!.trim(),
         'vehiclePhotoUrl': vehiclePhotoUrl,
         'bluebookUrl': bluebookUrl,

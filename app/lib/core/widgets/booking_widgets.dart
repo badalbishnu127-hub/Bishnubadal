@@ -245,6 +245,26 @@ class CaseSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final b = booking;
+    if (b.isRide) {
+      final v = b.rideVehicle;
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(v?.icon ?? Icons.two_wheeler, size: 18, color: AppColors.navy),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              [
+                l.rideRequest(v?.label(l) ?? ''),
+                if (b.seats > 1) l.passengersCount(b.seats),
+                if (b.fareEstimate != null) 'Rs ${b.fareEstimate!.amount.round()}',
+              ].join(' · '),
+              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.navy),
+            ),
+          ),
+        ],
+      );
+    }
     final parts = <String>[
       b.caseType.label(l),
       if (b.isAccident) l.injuredPeople(b.injuredCount),
@@ -271,9 +291,37 @@ class CaseSummary extends StatelessWidget {
   }
 }
 
+/// Condition badge for an ambulance request, vehicle badge for a ride.
+class ServiceBadge extends StatelessWidget {
+  const ServiceBadge(this.booking, {super.key});
+  final Booking booking;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!booking.isRide) return ConditionBadge(booking.condition);
+    final v = booking.rideVehicle;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(v?.icon ?? Icons.two_wheeler, size: 14, color: Colors.white),
+          const SizedBox(width: 4),
+          Text(
+            (v?.label(context.l10n) ?? '').toUpperCase(),
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class StatusChip extends StatelessWidget {
-  const StatusChip(this.status, {super.key});
+  const StatusChip(this.status, {super.key, this.ride = false});
   final BookingStatus status;
+  final bool ride;
 
   @override
   Widget build(BuildContext context) {
@@ -286,7 +334,7 @@ class StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-      child: Text(status.label(context.l10n), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
+      child: Text(status.labelFor(context.l10n, ride: ride), style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
     );
   }
 }
@@ -300,13 +348,14 @@ class StatusTimeline extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final current = booking.status;
-    final steps = BookingStatus.timeline;
+    final ride = booking.isRide;
+    final steps = ride ? BookingStatus.rideTimeline : BookingStatus.timeline;
     final currentIdx = steps.indexOf(current);
     return Column(
       children: [
         for (var i = 0; i < steps.length; i++)
           _TimelineRow(
-            label: steps[i].label(l),
+            label: steps[i].labelFor(l, ride: ride),
             time: booking.timeOf(steps[i]),
             done: currentIdx >= i,
             active: currentIdx == i,
@@ -461,9 +510,9 @@ class BookingListTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              ConditionBadge(booking.condition),
+              ServiceBadge(booking),
               const SizedBox(width: 8),
-              StatusChip(booking.status),
+              StatusChip(booking.status, ride: booking.isRide),
               const Spacer(),
               Text(Fmt.dateTime(booking.createdAt, locale: locale),
                   style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
@@ -474,9 +523,9 @@ class BookingListTile extends StatelessWidget {
           if (booking.destination != null) ...[
             const SizedBox(height: 8),
             PlaceTile(
-              icon: Icons.local_hospital,
+              icon: booking.isRide ? Icons.place : Icons.local_hospital,
               color: AppColors.navy,
-              label: context.l10n.destination,
+              label: booking.isRide ? context.l10n.dropLocation : context.l10n.destination,
               place: booking.destination,
             ),
           ],

@@ -154,10 +154,12 @@ class Ambulance {
     this.insuranceUrl,
     this.permitUrl,
     this.bluebookValidUntil,
+    this.kind = VehicleKind.ambulance,
   });
 
   final String driverId;
   final String registrationNumber;
+  final VehicleKind kind;
   final AmbulanceType type;
   final String? model;
   final String? vehiclePhotoUrl;
@@ -176,6 +178,7 @@ class Ambulance {
         insuranceUrl: _s(m['insuranceUrl']),
         permitUrl: _s(m['permitUrl']),
         bluebookValidUntil: _ts(m['bluebookValidUntil']),
+        kind: VehicleKind.fromWire(_s(m['kind'])),
       );
 }
 
@@ -189,9 +192,11 @@ class AssignedDriver {
     this.ambulanceRegistration = '',
     this.ambulanceType,
     this.ambulanceModel,
+    this.vehicleKind = VehicleKind.ambulance,
   });
 
   final String id;
+  final VehicleKind vehicleKind;
   final String name;
   final String phone;
   final String? photoUrl;
@@ -211,6 +216,7 @@ class AssignedDriver {
       ambulanceRegistration: _s(m['ambulanceRegistration']) ?? '',
       ambulanceType: m['ambulanceType'] == null ? null : AmbulanceType.fromWire(_s(m['ambulanceType'])),
       ambulanceModel: _s(m['ambulanceModel']),
+      vehicleKind: VehicleKind.fromWire(_s(m['vehicleKind'])),
     );
   }
 }
@@ -297,9 +303,15 @@ class Booking {
     this.createdAt,
     this.updatedAt,
     this.history = const [],
+    this.service = AppService.ambulance,
+    this.rideVehicle,
+    this.seats = 1,
   });
 
   final String id;
+  final AppService service;
+  final RideVehicle? rideVehicle;
+  final int seats;
   final String patientId;
   final String patientName;
   final String patientPhone;
@@ -332,7 +344,8 @@ class Booking {
   final DateTime? updatedAt;
   final List<StatusEvent> history;
 
-  bool get isCritical => condition == PatientCondition.critical;
+  bool get isRide => service == AppService.ride;
+  bool get isCritical => !isRide && condition == PatientCondition.critical;
   bool get isAccident => caseType == CaseType.accident;
   bool get requestedForOther => requesterRelation != RequesterRelation.self;
   bool get noDriverAvailable => status == BookingStatus.cancelled && cancelReason == 'no_driver_available';
@@ -348,6 +361,9 @@ class Booking {
     final payment = m['payment'] is Map ? m['payment'] as Map : const {};
     return Booking(
       id: id,
+      service: AppService.fromWire(_s(m['service'])),
+      rideVehicle: RideVehicle.fromWire(_s(m['rideVehicle'])),
+      seats: (m['seats'] as num?)?.toInt() ?? 1,
       patientId: _s(m['patientId']) ?? '',
       patientName: _s(m['patientName']) ?? '',
       patientPhone: _s(m['patientPhone']) ?? '',

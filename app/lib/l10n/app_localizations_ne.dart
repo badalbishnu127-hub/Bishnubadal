@@ -922,6 +922,135 @@ class AppLocalizationsNe extends AppLocalizations {
   String get signOutConfirm => 'AMBULINK बाट साइन आउट गर्ने?';
 
   @override
+  String get serviceAmbulance => 'एम्बुलेन्स';
+
+  @override
+  String get serviceAmbulanceDesc => 'आपतकालीन र उपचार';
+
+  @override
+  String get serviceRide => 'राइड';
+
+  @override
+  String get serviceRideDesc => 'बाइक र कार ट्याक्सी';
+
+  @override
+  String get whereTo => 'कहाँ जाने?';
+
+  @override
+  String get bookRide => 'राइड बुक गर्नुहोस्';
+
+  @override
+  String get dropLocation => 'झर्ने ठाउँ';
+
+  @override
+  String get selectDrop => 'कहाँ जाने हो छान्नुहोस्';
+
+  @override
+  String get setDropHere => 'झर्ने ठाउँ यहाँ राख्नुहोस्';
+
+  @override
+  String get chooseVehicle => 'सवारी छान्नुहोस्';
+
+  @override
+  String get rideBike => 'बाइक';
+
+  @override
+  String get rideBikeDesc => '१ यात्री · जाममा छिटो';
+
+  @override
+  String get rideCar => 'कार';
+
+  @override
+  String get rideCarDesc => '४ जनासम्म · आरामदायी';
+
+  @override
+  String get noneNearbyNow => 'अहिले नजिक छैन';
+
+  @override
+  String get passengers => 'यात्री संख्या';
+
+  @override
+  String passengersCount(int count) {
+    return '$count जना यात्री';
+  }
+
+  @override
+  String get noteForRider => 'चालकलाई सन्देश';
+
+  @override
+  String bookVehicle(String vehicle) {
+    return '$vehicle बुक गर्नुहोस्';
+  }
+
+  @override
+  String rideRequest(String vehicle) {
+    return '$vehicle राइड';
+  }
+
+  @override
+  String get rideCashInfo => 'यात्राको अन्त्यमा भाडा चालकलाई नगदमा तिर्नुहोस्। बुक गर्नुअघि भाडा देखिन्छ।';
+
+  @override
+  String get rideSafetyNote => 'उपचारको आपतकालमा राइड होइन, एम्बुलेन्स प्रयोग गर्नुहोस्।';
+
+  @override
+  String get rideStatusSearching => 'चालक खोज्दै…';
+
+  @override
+  String get rideStatusAccepted => 'चालकले स्वीकार गर्नुभयो';
+
+  @override
+  String get rideStatusOnTheWay => 'चालक आउँदै हुनुहुन्छ';
+
+  @override
+  String get rideStatusArrived => 'चालक आइपुग्नुभयो';
+
+  @override
+  String get rideStatusStarted => 'यात्रा सुरु भयो';
+
+  @override
+  String get rideSearchingNoneYet => 'नजिकका चालकलाई सोध्दैछौं। प्रायः एक मिनेटभित्र हुन्छ।';
+
+  @override
+  String get noRiderFound => 'यस पटक कुनै चालकले स्वीकार गरेनन्। फेरि प्रयास गर्नुहोस्।';
+
+  @override
+  String get tryAgain => 'फेरि प्रयास गर्नुहोस्';
+
+  @override
+  String get yourRider => 'तपाईंको चालक';
+
+  @override
+  String get markRideStarted => 'यात्रा सुरु गर्नुहोस्';
+
+  @override
+  String get markRideCompleted => 'यात्रा सकियो';
+
+  @override
+  String get stepVehicle => 'सवारी';
+
+  @override
+  String get whatDoYouDrive => 'तपाईं के चलाउनुहुन्छ?';
+
+  @override
+  String get vehicleAmbulance => 'एम्बुलेन्स';
+
+  @override
+  String get ambulanceDriverNote => 'तपाईंले एम्बुलेन्स अनुरोध मात्र पाउनुहुन्छ।';
+
+  @override
+  String get rideDriverNote => 'तपाईंले यो सवारीको राइड अनुरोध मात्र पाउनुहुन्छ। लाइसेन्स, ब्लुबुक र बीमा अनिवार्य छ।';
+
+  @override
+  String get vehicleModelColour => 'सवारीको मोडेल र रङ';
+
+  @override
+  String get bikeModelHint => 'जस्तै Honda Shine, कालो';
+
+  @override
+  String get carModelHint => 'जस्तै Hyundai i10, सेतो';
+
+  @override
   String get deleteAccount => 'खाता मेटाउनुहोस्';
 
   @override

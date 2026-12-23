@@ -220,7 +220,13 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(children: [Expanded(child: Text(b.status.label(l))), ConditionBadge(b.condition)]),
+        title: Row(children: [
+          Expanded(child: Text(b.status.labelFor(l, ride: b.isRide))),
+          if (b.isRide)
+            Chip(avatar: Icon(b.rideVehicle?.icon ?? Icons.two_wheeler, size: 18), label: Text(b.rideVehicle?.label(l) ?? ''))
+          else
+            ConditionBadge(b.condition),
+        ]),
       ),
       body: Column(
         children: [
@@ -237,7 +243,7 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                   _SearchingCard(booking: b),
                 if (b.status == BookingStatus.cancelled) _CancelledCard(booking: b),
                 if (b.driver != null && b.status.hasDriver) ...[
-                  _DriverCard(driver: b.driver!, etaMinutes: b.status.isActive ? etaMin : null),
+                  _DriverCard(driver: b.driver!, etaMinutes: b.status.isActive ? etaMin : null, ride: b.isRide),
                   const SizedBox(height: 14),
                 ],
                 if (b.status.hasDriver) ...[
@@ -249,7 +255,12 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                     children: [
                       PlaceTile(icon: Icons.my_location, color: AppColors.red, label: l.pickup, place: b.pickup),
                       const SizedBox(height: 10),
-                      PlaceTile(icon: Icons.local_hospital, color: AppColors.navy, label: l.destination, place: b.destination),
+                      PlaceTile(
+                        icon: b.isRide ? Icons.place : Icons.local_hospital,
+                        color: AppColors.navy,
+                        label: b.isRide ? l.dropLocation : l.destination,
+                        place: b.destination,
+                      ),
                       if (b.fareEstimate != null) ...[
                         const Divider(height: 24),
                         InfoRow(
@@ -257,7 +268,9 @@ class _TrackingScreenState extends ConsumerState<TrackingScreen> {
                           label: '${l.estimatedFare} · ${l.cashPayment}',
                           value: b.paymentStatus == 'collected' && b.paymentAmount != null
                               ? l.paid('NPR ${Fmt.npr(b.paymentAmount!, locale: locale)}')
-                              : l.fareRange(Fmt.npr(b.fareEstimate!.low, locale: locale), Fmt.npr(b.fareEstimate!.high, locale: locale)),
+                              : b.isRide
+                                  ? Fmt.npr(b.fareEstimate!.amount, locale: locale)
+                                  : l.fareRange(Fmt.npr(b.fareEstimate!.low, locale: locale), Fmt.npr(b.fareEstimate!.high, locale: locale)),
                         ),
                       ],
                     ],
@@ -305,8 +318,9 @@ class _SearchingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final radius = booking.searchRadiusKm;
+    final ride = booking.isRide;
     return AppCard(
-      color: booking.condition.softColor,
+      color: ride ? AppColors.background : booking.condition.softColor,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -315,16 +329,16 @@ class _SearchingCard extends StatelessWidget {
               SizedBox(
                 width: 26,
                 height: 26,
-                child: CircularProgressIndicator(strokeWidth: 3, color: booking.condition.color),
+                child: CircularProgressIndicator(strokeWidth: 3, color: ride ? AppColors.navy : booking.condition.color),
               ),
               const SizedBox(width: 12),
-              Expanded(child: Text(booking.status.label(l), style: Theme.of(context).textTheme.titleMedium)),
+              Expanded(child: Text(booking.status.labelFor(l, ride: ride), style: Theme.of(context).textTheme.titleMedium)),
             ],
           ),
           const SizedBox(height: 10),
           if (radius != null) Text(l.searchingDetail(Fmt.km(radius))),
           const SizedBox(height: 4),
-          Text(l.searchingNoneYet, style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
+          Text(ride ? l.rideSearchingNoneYet : l.searchingNoneYet, style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
           if (booking.isCritical) ...[
             const SizedBox(height: 12),
             FilledButton.icon(
@@ -356,8 +370,20 @@ class _CancelledCard extends StatelessWidget {
           children: [
             Text(l.statusCancelled, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 6),
-            Text(booking.noDriverAvailable ? l.noDriverFound : (booking.cancelledBy == 'system' ? l.cancelledBySystem : '')),
-            if (booking.noDriverAvailable) ...[
+            Text(booking.noDriverAvailable
+                ? (booking.isRide ? l.noRiderFound : l.noDriverFound)
+                : (booking.cancelledBy == 'system' ? l.cancelledBySystem : '')),
+            if (booking.noDriverAvailable && booking.isRide) ...[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () => context.pushReplacement(
+                  booking.rideVehicle == null ? Routes.ride : '${Routes.ride}?vehicle=${booking.rideVehicle!.wire}',
+                ),
+                icon: const Icon(Icons.refresh),
+                label: Text(l.tryAgain),
+              ),
+            ],
+            if (booking.noDriverAvailable && !booking.isRide) ...[
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: () => callNumber(context, AppConfig.ambulanceEmergencyNumber),
@@ -373,9 +399,10 @@ class _CancelledCard extends StatelessWidget {
 }
 
 class _DriverCard extends StatelessWidget {
-  const _DriverCard({required this.driver, this.etaMinutes});
+  const _DriverCard({required this.driver, this.etaMinutes, this.ride = false});
   final AssignedDriver driver;
   final int? etaMinutes;
+  final bool ride;
 
   @override
   Widget build(BuildContext context) {
@@ -397,7 +424,7 @@ class _DriverCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l.yourDriver, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                    Text(ride ? l.yourRider : l.yourDriver, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
                     Text(driver.name, style: Theme.of(context).textTheme.titleMedium),
                     Row(
                       children: [
@@ -408,7 +435,11 @@ class _DriverCard extends StatelessWidget {
                         ],
                         Flexible(
                           child: Text(
-                            [driver.ambulanceRegistration, if (driver.ambulanceType != null) driver.ambulanceType!.label(l)].join(' · '),
+                            [
+                              driver.ambulanceRegistration,
+                              if (ride) ...[driver.vehicleKind.label(l), ?driver.ambulanceModel]
+                              else if (driver.ambulanceType != null) driver.ambulanceType!.label(l),
+                            ].join(' · '),
                             style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
                             overflow: TextOverflow.ellipsis,
                           ),

@@ -1775,6 +1775,252 @@ abstract class AppLocalizations {
   /// **'Sign out of AMBULINK?'**
   String get signOutConfirm;
 
+  /// No description provided for @serviceAmbulance.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambulance'**
+  String get serviceAmbulance;
+
+  /// No description provided for @serviceAmbulanceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency & medical'**
+  String get serviceAmbulanceDesc;
+
+  /// No description provided for @serviceRide.
+  ///
+  /// In en, this message translates to:
+  /// **'Ride'**
+  String get serviceRide;
+
+  /// No description provided for @serviceRideDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Bike & car taxi'**
+  String get serviceRideDesc;
+
+  /// No description provided for @whereTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to?'**
+  String get whereTo;
+
+  /// No description provided for @bookRide.
+  ///
+  /// In en, this message translates to:
+  /// **'Book a ride'**
+  String get bookRide;
+
+  /// No description provided for @dropLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop location'**
+  String get dropLocation;
+
+  /// No description provided for @selectDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where you want to go'**
+  String get selectDrop;
+
+  /// No description provided for @setDropHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Set drop here'**
+  String get setDropHere;
+
+  /// No description provided for @chooseVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a vehicle'**
+  String get chooseVehicle;
+
+  /// No description provided for @rideBike.
+  ///
+  /// In en, this message translates to:
+  /// **'Bike'**
+  String get rideBike;
+
+  /// No description provided for @rideBikeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'1 passenger · fastest in traffic'**
+  String get rideBikeDesc;
+
+  /// No description provided for @rideCar.
+  ///
+  /// In en, this message translates to:
+  /// **'Car'**
+  String get rideCar;
+
+  /// No description provided for @rideCarDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 4 passengers · comfortable'**
+  String get rideCarDesc;
+
+  /// No description provided for @noneNearbyNow.
+  ///
+  /// In en, this message translates to:
+  /// **'none nearby right now'**
+  String get noneNearbyNow;
+
+  /// No description provided for @passengers.
+  ///
+  /// In en, this message translates to:
+  /// **'Passengers'**
+  String get passengers;
+
+  /// No description provided for @passengersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} passengers'**
+  String passengersCount(int count);
+
+  /// No description provided for @noteForRider.
+  ///
+  /// In en, this message translates to:
+  /// **'Note for rider'**
+  String get noteForRider;
+
+  /// No description provided for @bookVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Book {vehicle}'**
+  String bookVehicle(String vehicle);
+
+  /// No description provided for @rideRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'{vehicle} ride'**
+  String rideRequest(String vehicle);
+
+  /// No description provided for @rideCashInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay the fare in cash to the rider at the end of the trip. The fare is shown before you book.'**
+  String get rideCashInfo;
+
+  /// No description provided for @rideSafetyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'For a medical emergency use Ambulance, not Ride.'**
+  String get rideSafetyNote;
+
+  /// No description provided for @rideStatusSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding a rider…'**
+  String get rideStatusSearching;
+
+  /// No description provided for @rideStatusAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Rider accepted'**
+  String get rideStatusAccepted;
+
+  /// No description provided for @rideStatusOnTheWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Rider on the way'**
+  String get rideStatusOnTheWay;
+
+  /// No description provided for @rideStatusArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Rider has arrived'**
+  String get rideStatusArrived;
+
+  /// No description provided for @rideStatusStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip started'**
+  String get rideStatusStarted;
+
+  /// No description provided for @rideSearchingNoneYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking riders near you. This usually takes under a minute.'**
+  String get rideSearchingNoneYet;
+
+  /// No description provided for @noRiderFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No rider accepted this time. Please try again.'**
+  String get noRiderFound;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// No description provided for @yourRider.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rider'**
+  String get yourRider;
+
+  /// No description provided for @markRideStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Start trip'**
+  String get markRideStarted;
+
+  /// No description provided for @markRideCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'End trip'**
+  String get markRideCompleted;
+
+  /// No description provided for @stepVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get stepVehicle;
+
+  /// No description provided for @whatDoYouDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you drive?'**
+  String get whatDoYouDrive;
+
+  /// No description provided for @vehicleAmbulance.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambulance'**
+  String get vehicleAmbulance;
+
+  /// No description provided for @ambulanceDriverNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You will receive ambulance requests only.'**
+  String get ambulanceDriverNote;
+
+  /// No description provided for @rideDriverNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You will receive ride requests for this vehicle only. Licence, bluebook and insurance are required.'**
+  String get rideDriverNote;
+
+  /// No description provided for @vehicleModelColour.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle model and colour'**
+  String get vehicleModelColour;
+
+  /// No description provided for @bikeModelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Honda Shine, black'**
+  String get bikeModelHint;
+
+  /// No description provided for @carModelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Hyundai i10, white'**
+  String get carModelHint;
+
   /// No description provided for @deleteAccount.
   ///
   /// In en, this message translates to:

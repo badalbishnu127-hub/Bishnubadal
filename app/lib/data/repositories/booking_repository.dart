@@ -16,6 +16,22 @@ class FareQuote {
   final String? polyline;
 }
 
+/// One ride option (bike or car) with its fare and how close the nearest one is.
+class RideQuote {
+  const RideQuote({required this.vehicle, required this.fare, this.nearbyCount = 0, this.etaMinutes});
+  final RideVehicle vehicle;
+  final FareEstimate fare;
+  final int nearbyCount;
+  final int? etaMinutes;
+}
+
+class RideQuotes {
+  const RideQuotes({required this.options, required this.distanceKm, required this.durationMinutes});
+  final List<RideQuote> options;
+  final double distanceKm;
+  final int durationMinutes;
+}
+
 class BookingRepository {
   BookingRepository(this._db, this._fn);
   final FirebaseFirestore _db;
@@ -48,6 +64,7 @@ class BookingRepository {
       .map((q) {
         final list = q.docs.map((d) => Booking.fromMap(d.id, d.data())).toList();
         list.sort((a, b) {
+          if (a.isRide != b.isRide) return a.isRide ? 1 : -1;
           final p = a.condition.priority.compareTo(b.condition.priority);
           if (p != 0) return p;
           return (a.createdAt ?? DateTime(0)).compareTo(b.createdAt ?? DateTime(0));
@@ -137,6 +154,53 @@ class BookingRepository {
       if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       if (patientName != null && patientName.trim().isNotEmpty) 'patientName': patientName.trim(),
       'contactPhone': ?contactPhone,
+      'clientRequestId': clientRequestId,
+    });
+    return res['bookingId'] as String;
+  }
+
+  // ---- ride sharing ----
+
+  /// Fares for bike and car plus how many of each are nearby.
+  Future<RideQuotes> rideQuotes(Place pickup, Place destination) async {
+    final results = await Future.wait([
+      _fn.call('getRideEstimate', {'pickup': pickup.toMap(), 'destination': destination.toMap()}, true),
+      _fn.call('getNearbyRides', {'lat': pickup.lat, 'lng': pickup.lng}, true),
+    ]);
+    final est = results[0];
+    final near = (results[1]['vehicles'] as Map?) ?? const {};
+    final fares = (est['fares'] as Map?) ?? const {};
+    final route = (est['route'] as Map?) ?? const {};
+    return RideQuotes(
+      distanceKm: (route['distanceKm'] as num?)?.toDouble() ?? 0,
+      durationMinutes: (route['durationMinutes'] as num?)?.toInt() ?? 0,
+      options: [
+        for (final v in RideVehicle.values)
+          if (FareEstimate.fromMap(fares[v.wire]) != null)
+            RideQuote(
+              vehicle: v,
+              fare: FareEstimate.fromMap(fares[v.wire])!,
+              nearbyCount: ((near[v.wire] as Map?)?['count'] as num?)?.toInt() ?? 0,
+              etaMinutes: ((near[v.wire] as Map?)?['etaMinutes'] as num?)?.toInt(),
+            ),
+      ],
+    );
+  }
+
+  Future<String> createRide({
+    required RideVehicle vehicle,
+    required Place pickup,
+    required Place destination,
+    int seats = 1,
+    String? notes,
+    required String clientRequestId,
+  }) async {
+    final res = await _fn.call('createRide', {
+      'vehicle': vehicle.wire,
+      'pickup': pickup.toMap(),
+      'destination': destination.toMap(),
+      'seats': seats,
+      if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       'clientRequestId': clientRequestId,
     });
     return res['bookingId'] as String;

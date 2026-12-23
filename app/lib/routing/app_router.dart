@@ -30,6 +30,7 @@ import '../features/patient/emergency_screen.dart';
 import '../features/patient/patient_home_screen.dart';
 import '../features/patient/patient_shell.dart';
 import '../features/patient/tracking_screen.dart';
+import '../features/ride/ride_booking_screen.dart';
 import '../features/session/session_providers.dart';
 
 class Routes {
@@ -48,6 +49,7 @@ class Routes {
   static const book = '/patient/book';
   static const emergency = '/patient/emergency';
   static const contacts = '/patient/contacts';
+  static const ride = '/patient/ride';
   static String tracking(String id) => '/patient/booking/$id';
 
   static const driverHome = '/driver';
@@ -175,6 +177,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           initialCaseType: CaseType.fromWire(s.uri.queryParameters['case']),
           initialRequester: RequesterRelation.fromWire(s.uri.queryParameters['for']),
         ),
+      ),
+      GoRoute(
+        path: Routes.ride,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (_, s) => RideBookingScreen(initialVehicle: RideVehicle.fromWire(s.uri.queryParameters['vehicle'])),
       ),
       GoRoute(
         path: Routes.contacts,

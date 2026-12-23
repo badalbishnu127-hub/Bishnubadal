@@ -59,6 +59,107 @@ enum BookingStatus {
 
   /// Patient-facing progress steps (excludes searching/cancelled bookkeeping).
   static const timeline = [accepted, onTheWay, arrived, pickedUp, reachedHospital, completed];
+
+  /// Ride sharing has no hospital step: the trip goes from started to completed.
+  static const rideTimeline = [accepted, onTheWay, arrived, pickedUp, completed];
+
+  /// Next driver step, taking the service into account.
+  BookingStatus? nextStepFor({required bool ride}) =>
+      ride && this == pickedUp ? completed : nextDriverStep;
+
+  /// Status label with ride wording ("Rider on the way", "Trip started").
+  String labelFor(AppLocalizations l, {required bool ride}) {
+    if (!ride) return label(l);
+    return switch (this) {
+      searching => l.rideStatusSearching,
+      accepted => l.rideStatusAccepted,
+      onTheWay => l.rideStatusOnTheWay,
+      arrived => l.rideStatusArrived,
+      pickedUp => l.rideStatusStarted,
+      completed => l.statusCompleted,
+      _ => label(l),
+    };
+  }
+
+  /// Driver button text with ride wording.
+  String driverActionFor(AppLocalizations l, {required bool ride}) {
+    if (!ride) return driverAction(l);
+    return switch (this) {
+      pickedUp => l.markRideStarted,
+      completed => l.markRideCompleted,
+      _ => driverAction(l),
+    };
+  }
+}
+
+/// The two services offered after login. Mirrors SERVICES in functions.
+enum AppService {
+  ambulance('ambulance'),
+  ride('ride');
+
+  const AppService(this.wire);
+  final String wire;
+
+  static AppService fromWire(String? v) => v == 'ride' ? ride : ambulance;
+}
+
+/// Ride-sharing vehicles. Mirrors RIDE_VEHICLES in functions.
+enum RideVehicle {
+  bike('bike', 1),
+  car('car', 4);
+
+  const RideVehicle(this.wire, this.seats);
+  final String wire;
+  final int seats;
+
+  static RideVehicle? fromWire(String? v) {
+    for (final r in RideVehicle.values) {
+      if (r.wire == v) return r;
+    }
+    return null;
+  }
+
+  IconData get icon => switch (this) {
+        bike => Icons.two_wheeler,
+        car => Icons.local_taxi,
+      };
+
+  String label(AppLocalizations l) => switch (this) {
+        bike => l.rideBike,
+        car => l.rideCar,
+      };
+
+  String description(AppLocalizations l) => switch (this) {
+        bike => l.rideBikeDesc,
+        car => l.rideCarDesc,
+      };
+}
+
+/// What a driver drives. Mirrors VEHICLE_KINDS in functions.
+enum VehicleKind {
+  ambulance('ambulance'),
+  bike('bike'),
+  car('car');
+
+  const VehicleKind(this.wire);
+  final String wire;
+
+  static VehicleKind fromWire(String? v) =>
+      VehicleKind.values.firstWhere((k) => k.wire == v, orElse: () => VehicleKind.ambulance);
+
+  bool get isRide => this != ambulance;
+
+  IconData get icon => switch (this) {
+        ambulance => Icons.local_hospital_outlined,
+        bike => Icons.two_wheeler,
+        car => Icons.local_taxi,
+      };
+
+  String label(AppLocalizations l) => switch (this) {
+        ambulance => l.vehicleAmbulance,
+        bike => l.rideBike,
+        car => l.rideCar,
+      };
 }
 
 enum PatientCondition {

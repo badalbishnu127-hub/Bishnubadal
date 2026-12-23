@@ -302,7 +302,7 @@ class _OfferCardState extends ConsumerState<_OfferCard> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: b.condition.color, width: b.isCritical ? 3 : 1.5),
+        border: Border.all(color: b.isRide ? AppColors.navy : b.condition.color, width: b.isCritical ? 3 : 1.5),
         boxShadow: b.isCritical ? [BoxShadow(color: AppColors.red.withValues(alpha: 0.25), blurRadius: 16)] : null,
       ),
       padding: const EdgeInsets.all(16),
@@ -311,9 +311,17 @@ class _OfferCardState extends ConsumerState<_OfferCard> {
         children: [
           Row(
             children: [
-              ConditionBadge(b.condition),
-              const SizedBox(width: 8),
-              if (b.ambulanceType != AmbulanceType.any) Text(b.ambulanceType.label(l), style: const TextStyle(fontWeight: FontWeight.w600)),
+              if (b.isRide)
+                Chip(
+                  visualDensity: VisualDensity.compact,
+                  avatar: Icon(b.rideVehicle?.icon ?? Icons.two_wheeler, size: 18),
+                  label: Text(b.rideVehicle?.label(l) ?? ''),
+                )
+              else ...[
+                ConditionBadge(b.condition),
+                const SizedBox(width: 8),
+                if (b.ambulanceType != AmbulanceType.any) Text(b.ambulanceType.label(l), style: const TextStyle(fontWeight: FontWeight.w600)),
+              ],
               const Spacer(),
               if (remaining != null && remaining > 0)
                 Chip(
@@ -333,7 +341,12 @@ class _OfferCardState extends ConsumerState<_OfferCard> {
               child: Text(l.awayKm(Fmt.km(km)), style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
             ),
           const SizedBox(height: 8),
-          PlaceTile(icon: Icons.local_hospital, color: AppColors.navy, label: l.destination, place: b.destination),
+          PlaceTile(
+            icon: b.isRide ? Icons.place : Icons.local_hospital,
+            color: AppColors.navy,
+            label: b.isRide ? l.dropLocation : l.destination,
+            place: b.destination,
+          ),
           if (b.notes.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text('${l.patientNotes}: ${b.notes}', style: const TextStyle(fontStyle: FontStyle.italic)),
@@ -355,7 +368,7 @@ class _OfferCardState extends ConsumerState<_OfferCard> {
                   key: Key('accept-${b.id}'),
                   label: l.accept,
                   icon: Icons.check,
-                  color: b.condition.color,
+                  color: b.isRide ? AppColors.navy : b.condition.color,
                   onPressed: () async {
                     final ok = await guarded(context, () => ref.read(driverRepositoryProvider).acceptBooking(b.id));
                     if (ok && context.mounted) context.push(Routes.driverTrip(b.id));
@@ -380,17 +393,21 @@ class _CurrentTripCard extends ConsumerWidget {
     final b = ref.watch(bookingProvider(bookingId)).value;
     if (b == null) return const SizedBox.shrink();
     return AppCard(
-      color: b.condition.softColor,
+      color: b.isRide ? AppColors.background : b.condition.softColor,
       onTap: () => context.push(Routes.driverTrip(bookingId)),
       child: Row(
         children: [
-          Icon(b.condition.icon, color: b.condition.color, size: 30),
+          Icon(
+            b.isRide ? (b.rideVehicle?.icon ?? Icons.two_wheeler) : b.condition.icon,
+            color: b.isRide ? AppColors.navy : b.condition.color,
+            size: 30,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(b.status.label(l), style: Theme.of(context).textTheme.titleMedium),
+                Text(b.status.labelFor(l, ride: b.isRide), style: Theme.of(context).textTheme.titleMedium),
                 Text(b.pickup.displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
             ),

@@ -20,7 +20,7 @@ final serviceAreasProvider = StreamProvider.autoDispose<List<ServiceArea>>(
   (ref) => ref.watch(driverRepositoryProvider).watchServiceAreas(),
 );
 
-/// Multi-step registration: personal → licence → ambulance → service area → review/submit.
+/// Multi-step registration: personal → licence → vehicle (ambulance, bike or car) → service area → review/submit.
 /// Each step is saved to Firestore as the driver moves forward, so progress is never lost.
 class DriverRegistrationScreen extends ConsumerStatefulWidget {
   const DriverRegistrationScreen({super.key});
@@ -42,6 +42,7 @@ class _DriverRegistrationScreenState extends ConsumerState<DriverRegistrationScr
   DateTime? _bluebookValidUntil;
   DrivingExperience? _experience;
   AmbulanceType _type = AmbulanceType.basic;
+  VehicleKind _kind = VehicleKind.ambulance;
   String? _serviceAreaId;
   String? _serviceAreaName;
   final Map<String, String?> _urls = {
@@ -80,6 +81,7 @@ class _DriverRegistrationScreenState extends ConsumerState<DriverRegistrationScr
       _plate.text = a.registrationNumber;
       _model.text = a.model ?? '';
       _type = a.type == AmbulanceType.any ? AmbulanceType.basic : a.type;
+      _kind = a.kind;
       _urls['vehicle'] = a.vehiclePhotoUrl;
       _urls['bluebook'] = a.bluebookUrl;
       _urls['insurance'] = a.insuranceUrl;
@@ -172,8 +174,13 @@ class _DriverRegistrationScreenState extends ConsumerState<DriverRegistrationScr
           showSnack(context, l.bluebookExpired, error: true);
           return false;
         }
+        if (_kind.isRide && _model.text.trim().length < 2) {
+          showSnack(context, '${l.vehicleModelColour}: ${l.required}', error: true);
+          return false;
+        }
         return guarded(context, () => repo.saveAmbulance(
               _uid,
+              kind: _kind,
               registrationNumber: _plate.text,
               type: _type,
               model: _model.text,
@@ -348,13 +355,41 @@ class _DriverRegistrationScreenState extends ConsumerState<DriverRegistrationScr
         ),
       ),
       Step(
-        title: Text(l.stepAmbulance),
+        title: Text(l.stepVehicle),
         isActive: _step >= 2,
         state: _step > 2 ? StepState.complete : StepState.indexed,
         content: Form(
           key: _forms[2],
           child: Column(
             children: [
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(l.whatDoYouDrive, style: const TextStyle(fontWeight: FontWeight.w700)),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final k in VehicleKind.values)
+                    ChoiceChip(
+                      key: Key('vehicle-kind-${k.wire}'),
+                      avatar: Icon(k.icon, size: 18),
+                      label: Text(k.label(l)),
+                      selected: _kind == k,
+                      onSelected: (_) => setState(() => _kind = k),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  _kind.isRide ? l.rideDriverNote : l.ambulanceDriverNote,
+                  style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted),
+                ),
+              ),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _plate,
                 textCapitalization: TextCapitalization.characters,
@@ -362,14 +397,22 @@ class _DriverRegistrationScreenState extends ConsumerState<DriverRegistrationScr
                 validator: (v) => Validators.isPlausiblePlate(v ?? '') ? null : l.required,
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<AmbulanceType>(
-                initialValue: _type,
-                decoration: InputDecoration(labelText: l.ambulanceType),
-                items: [for (final t in AmbulanceType.registrable) DropdownMenuItem(value: t, child: Text(t.label(l)))],
-                onChanged: (t) => setState(() => _type = t ?? AmbulanceType.basic),
+              if (!_kind.isRide) ...[
+                DropdownButtonFormField<AmbulanceType>(
+                  initialValue: _type,
+                  decoration: InputDecoration(labelText: l.ambulanceType),
+                  items: [for (final t in AmbulanceType.registrable) DropdownMenuItem(value: t, child: Text(t.label(l)))],
+                  onChanged: (t) => setState(() => _type = t ?? AmbulanceType.basic),
+                ),
+                const SizedBox(height: 12),
+              ],
+              TextFormField(
+                controller: _model,
+                decoration: InputDecoration(
+                  labelText: _kind.isRide ? l.vehicleModelColour : '${l.vehicleModel} (${l.optional})',
+                  hintText: _kind == VehicleKind.bike ? l.bikeModelHint : (_kind == VehicleKind.car ? l.carModelHint : null),
+                ),
               ),
-              const SizedBox(height: 12),
-              TextFormField(controller: _model, decoration: InputDecoration(labelText: '${l.vehicleModel} (${l.optional})')),
               const SizedBox(height: 12),
               _uploadTile('vehicle'),
               _uploadTile('bluebook'),
@@ -395,7 +438,7 @@ class _DriverRegistrationScreenState extends ConsumerState<DriverRegistrationScr
               ),
               const SizedBox(height: 10),
               _uploadTile('insurance'),
-              _uploadTile('permit', optional: true),
+              if (!_kind.isRide) _uploadTile('permit', optional: true),
             ],
           ),
         ),

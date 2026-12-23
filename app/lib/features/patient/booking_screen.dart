@@ -137,7 +137,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => const _PlaceSearchSheet(),
+      builder: (_) => const PlaceSearchSheet(),
     );
     if (result == null || !mounted) return;
     setState(() => _destination = result);
@@ -421,14 +421,16 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
   }
 }
 
-class _PlaceSearchSheet extends ConsumerStatefulWidget {
-  const _PlaceSearchSheet();
+/// Bottom sheet that searches places by name; pops the chosen [Place].
+class PlaceSearchSheet extends ConsumerStatefulWidget {
+  const PlaceSearchSheet({super.key, this.hint});
+  final String? hint;
 
   @override
-  ConsumerState<_PlaceSearchSheet> createState() => _PlaceSearchSheetState();
+  ConsumerState<PlaceSearchSheet> createState() => _PlaceSearchSheetState();
 }
 
-class _PlaceSearchSheetState extends ConsumerState<_PlaceSearchSheet> {
+class _PlaceSearchSheetState extends ConsumerState<PlaceSearchSheet> {
   final _ctrl = TextEditingController();
   Timer? _debounce;
   List<Place> _results = const [];
@@ -470,7 +472,7 @@ class _PlaceSearchSheetState extends ConsumerState<_PlaceSearchSheet> {
                 controller: _ctrl,
                 autofocus: true,
                 onChanged: _onChanged,
-                decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: l.searchDestination),
+                decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: widget.hint ?? l.searchDestination),
               ),
             ),
             if (_loading) const LinearProgressIndicator(),

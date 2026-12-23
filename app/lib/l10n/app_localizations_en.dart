@@ -923,6 +923,135 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOutConfirm => 'Sign out of AMBULINK?';
 
   @override
+  String get serviceAmbulance => 'Ambulance';
+
+  @override
+  String get serviceAmbulanceDesc => 'Emergency & medical';
+
+  @override
+  String get serviceRide => 'Ride';
+
+  @override
+  String get serviceRideDesc => 'Bike & car taxi';
+
+  @override
+  String get whereTo => 'Where to?';
+
+  @override
+  String get bookRide => 'Book a ride';
+
+  @override
+  String get dropLocation => 'Drop location';
+
+  @override
+  String get selectDrop => 'Choose where you want to go';
+
+  @override
+  String get setDropHere => 'Set drop here';
+
+  @override
+  String get chooseVehicle => 'Choose a vehicle';
+
+  @override
+  String get rideBike => 'Bike';
+
+  @override
+  String get rideBikeDesc => '1 passenger · fastest in traffic';
+
+  @override
+  String get rideCar => 'Car';
+
+  @override
+  String get rideCarDesc => 'Up to 4 passengers · comfortable';
+
+  @override
+  String get noneNearbyNow => 'none nearby right now';
+
+  @override
+  String get passengers => 'Passengers';
+
+  @override
+  String passengersCount(int count) {
+    return '$count passengers';
+  }
+
+  @override
+  String get noteForRider => 'Note for rider';
+
+  @override
+  String bookVehicle(String vehicle) {
+    return 'Book $vehicle';
+  }
+
+  @override
+  String rideRequest(String vehicle) {
+    return '$vehicle ride';
+  }
+
+  @override
+  String get rideCashInfo => 'Pay the fare in cash to the rider at the end of the trip. The fare is shown before you book.';
+
+  @override
+  String get rideSafetyNote => 'For a medical emergency use Ambulance, not Ride.';
+
+  @override
+  String get rideStatusSearching => 'Finding a rider…';
+
+  @override
+  String get rideStatusAccepted => 'Rider accepted';
+
+  @override
+  String get rideStatusOnTheWay => 'Rider on the way';
+
+  @override
+  String get rideStatusArrived => 'Rider has arrived';
+
+  @override
+  String get rideStatusStarted => 'Trip started';
+
+  @override
+  String get rideSearchingNoneYet => 'Asking riders near you. This usually takes under a minute.';
+
+  @override
+  String get noRiderFound => 'No rider accepted this time. Please try again.';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get yourRider => 'Your rider';
+
+  @override
+  String get markRideStarted => 'Start trip';
+
+  @override
+  String get markRideCompleted => 'End trip';
+
+  @override
+  String get stepVehicle => 'Vehicle';
+
+  @override
+  String get whatDoYouDrive => 'What do you drive?';
+
+  @override
+  String get vehicleAmbulance => 'Ambulance';
+
+  @override
+  String get ambulanceDriverNote => 'You will receive ambulance requests only.';
+
+  @override
+  String get rideDriverNote => 'You will receive ride requests for this vehicle only. Licence, bluebook and insurance are required.';
+
+  @override
+  String get vehicleModelColour => 'Vehicle model and colour';
+
+  @override
+  String get bikeModelHint => 'e.g. Honda Shine, black';
+
+  @override
+  String get carModelHint => 'e.g. Hyundai i10, white';
+
+  @override
   String get deleteAccount => 'Delete account';
 
   @override

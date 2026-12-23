@@ -27,7 +27,7 @@ class DriverTripScreen extends ConsumerWidget {
   final String bookingId;
 
   Future<void> _advance(BuildContext context, WidgetRef ref, Booking b) async {
-    final next = b.status.nextDriverStep;
+    final next = b.status.nextStepFor(ride: b.isRide);
     if (next == null) return;
     final l = context.l10n;
     if (next == BookingStatus.completed) {
@@ -122,7 +122,7 @@ class DriverTripScreen extends ConsumerWidget {
         final patientLoc = b.status.isActive && beforePickup ? ref.watch(patientLiveLocationProvider(b.id)).value : null;
         final me = ref.watch(driverLocationControllerProvider).lastFix;
         final target = beforePickup ? (patientLoc != null ? Place(lat: patientLoc.lat, lng: patientLoc.lng) : b.pickup) : b.destination;
-        final next = b.status.nextDriverStep;
+        final next = b.status.nextStepFor(ride: b.isRide);
 
         final pins = <MapPin>[
           MapPin(id: 'pickup', lat: b.pickup.lat, lng: b.pickup.lng, kind: PinKind.pickup, title: l.pickup),
@@ -134,7 +134,15 @@ class DriverTripScreen extends ConsumerWidget {
         ];
 
         return Scaffold(
-          appBar: AppBar(title: Row(children: [Expanded(child: Text(b.status.label(l))), ConditionBadge(b.condition)])),
+          appBar: AppBar(
+            title: Row(children: [
+              Expanded(child: Text(b.status.labelFor(l, ride: b.isRide))),
+              if (b.isRide)
+                Chip(avatar: Icon(b.rideVehicle?.icon ?? Icons.two_wheeler, size: 18), label: Text(b.rideVehicle?.label(l) ?? ''))
+              else
+                ConditionBadge(b.condition),
+            ]),
+          ),
           body: Column(
             children: [
               const OfflineBanner(),
@@ -151,7 +159,10 @@ class DriverTripScreen extends ConsumerWidget {
                         children: [
                           Row(
                             children: [
-                              const CircleAvatar(backgroundColor: AppColors.redSoft, child: Icon(Icons.personal_injury, color: AppColors.red)),
+                              CircleAvatar(
+                                backgroundColor: b.isRide ? AppColors.background : AppColors.redSoft,
+                                child: Icon(b.isRide ? Icons.person : Icons.personal_injury, color: b.isRide ? AppColors.navy : AppColors.red),
+                              ),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
@@ -186,7 +197,12 @@ class DriverTripScreen extends ConsumerWidget {
                               child: Text('● ${l.patientLocationLive}', style: const TextStyle(color: Color(0xFF7B3FE4), fontSize: 12.5)),
                             ),
                           const SizedBox(height: 10),
-                          PlaceTile(icon: Icons.local_hospital, color: AppColors.navy, label: l.destination, place: b.destination),
+                          PlaceTile(
+                            icon: b.isRide ? Icons.place : Icons.local_hospital,
+                            color: AppColors.navy,
+                            label: b.isRide ? l.dropLocation : l.destination,
+                            place: b.destination,
+                          ),
                           if (b.fareEstimate != null) ...[
                             const Divider(height: 24),
                             InfoRow(
@@ -194,7 +210,9 @@ class DriverTripScreen extends ConsumerWidget {
                               label: '${l.estimatedFare} · ${l.cashPayment}',
                               value: b.paymentStatus == 'collected' && b.paymentAmount != null
                                   ? l.paid('Rs ${Fmt.npr(b.paymentAmount!, locale: locale)}')
-                                  : l.fareRange(Fmt.npr(b.fareEstimate!.low, locale: locale), Fmt.npr(b.fareEstimate!.high, locale: locale)),
+                                  : b.isRide
+                                      ? 'Rs ${Fmt.npr(b.fareEstimate!.amount, locale: locale)}'
+                                      : l.fareRange(Fmt.npr(b.fareEstimate!.low, locale: locale), Fmt.npr(b.fareEstimate!.high, locale: locale)),
                             ),
                           ],
                         ],
@@ -213,12 +231,12 @@ class DriverTripScreen extends ConsumerWidget {
                     if (next != null)
                       BusyButton(
                         key: const Key('advance-status'),
-                        label: next.driverAction(l),
+                        label: next.driverActionFor(l, ride: b.isRide),
                         icon: Icons.arrow_forward,
                         color: next == BookingStatus.completed ? AppColors.success : AppColors.red,
                         onPressed: () => _advance(context, ref, b),
                       ),
-                    if (b.status == BookingStatus.pickedUp) ...[
+                    if (b.status == BookingStatus.pickedUp && !b.isRide) ...[
                       const SizedBox(height: 8),
                       TextButton(
                         onPressed: () async {
