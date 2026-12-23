@@ -1,5 +1,5 @@
 name: iOS test IPA (unsigned)
-# Retry marker: 2
+# Retry marker: 3
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     defaults:
       run:
         working-directory: app
