@@ -11,12 +11,16 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     defaults:
       run:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
+      # Firebase iOS SDK 13 needs Swift tools 6.2+ (a recent Xcode).
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
