@@ -54,10 +54,16 @@ jobs:
           set -o pipefail
           { flutter --version; flutter pub get; flutter analyze --no-fatal-infos --no-fatal-warnings || true; flutter build apk --release; } 2>&1 | tee ../build-log.txt
       # Logs need a GitHub sign-in; on failure, publish the build log next to the release so it can be read.
+      - name: Log tail
+        if: failure()
+        working-directory: .
+        run: |
+          { echo '```'; tail -n 150 build-log.txt 2>/dev/null || echo 'no log'; echo '```'; } > log-tail.txt
       - name: Publish build log on failure
         if: failure()
         uses: softprops/action-gh-release@v2
         with:
+          body_path: log-tail.txt
           tag_name: test-apk-log
           name: AmbuLink build log
           prerelease: true

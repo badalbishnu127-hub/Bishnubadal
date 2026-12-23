@@ -85,10 +85,16 @@ jobs:
           prerelease: true
           make_latest: false
           files: AmbuLink-iPhone.ipa
+      - name: Log tail
+        if: failure()
+        working-directory: .
+        run: |
+          { echo '```'; tail -n 150 ios-build-log.txt 2>/dev/null || echo 'no log'; echo '```'; } > log-tail.txt
       - name: Publish build log on failure
         if: failure()
         uses: softprops/action-gh-release@v2
         with:
+          body_path: log-tail.txt
           tag_name: test-ipa-log
           name: AmbuLink iOS build log
           prerelease: true
