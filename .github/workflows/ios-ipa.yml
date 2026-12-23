@@ -1,0 +1,96 @@
+name: iOS test IPA (unsigned)
+
+on:
+  push:
+    branches: [ambulink]
+    paths: ['app/**', '.github/workflows/ios-ipa.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      # Firebase iOS config: these identifiers are public (they ship inside every app).
+      - name: Firebase config
+        run: |
+          cat > ios/Runner/GoogleService-Info.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>API_KEY</key><string>AIzaSyB1_ohShNIsujgvlpfqiO6E3TXZtEdGZCM</string>
+            <key>GCM_SENDER_ID</key><string>217513089490</string>
+            <key>PLIST_VERSION</key><string>1</string>
+            <key>BUNDLE_ID</key><string>com.ambulink.app</string>
+            <key>PROJECT_ID</key><string>ambulink-138f8</string>
+            <key>STORAGE_BUCKET</key><string>ambulink-138f8.firebasestorage.app</string>
+            <key>IS_ADS_ENABLED</key><false/>
+            <key>IS_ANALYTICS_ENABLED</key><false/>
+            <key>IS_APPINVITE_ENABLED</key><true/>
+            <key>IS_GCM_ENABLED</key><true/>
+            <key>IS_SIGNIN_ENABLED</key><true/>
+            <key>GOOGLE_APP_ID</key><string>1:217513089490:ios:83ad5e52e8ac51db8ad00b</string>
+            <key>CLIENT_ID</key><string>217513089490-k8q1bvvhqqc4m3pc0kasfoog35t11pon.apps.googleusercontent.com</string>
+            <key>REVERSED_CLIENT_ID</key><string>com.googleusercontent.apps.217513089490-k8q1bvvhqqc4m3pc0kasfoog35t11pon</string>
+          </dict>
+          </plist>
+          PLIST
+          cat > ios/Flutter/Secrets.xcconfig <<'CFG'
+          MAPS_API_KEY =
+          GOOGLE_IOS_CLIENT_ID = 217513089490-k8q1bvvhqqc4m3pc0kasfoog35t11pon.apps.googleusercontent.com
+          GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.217513089490-k8q1bvvhqqc4m3pc0kasfoog35t11pon
+          CFG
+          # Phone sign-in without push uses a reCAPTCHA page that returns through this URL scheme.
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:1 string app-1-217513089490-ios-83ad5e52e8ac51db8ad00b" ios/Runner/Info.plist
+          # A free Apple ID cannot sign push notifications; drop that entitlement for this test build.
+          printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict/></plist>\n' > ios/Runner/Runner.entitlements
+      - name: Add plist to Xcode project
+        run: |
+          gem install xcodeproj --no-document
+          ruby -e '
+            require "xcodeproj"
+            p = Xcodeproj::Project.open("ios/Runner.xcodeproj")
+            t = p.targets.find { |x| x.name == "Runner" }
+            g = p.main_group["Runner"]
+            unless g.files.any? { |f| f.path == "GoogleService-Info.plist" }
+              ref = g.new_reference("GoogleService-Info.plist")
+              t.resources_build_phase.add_file_reference(ref)
+            end
+            p.save'
+      - name: Build
+        run: |
+          set -o pipefail
+          { flutter --version; flutter pub get; flutter build ios --release --no-codesign; } 2>&1 | tee ../ios-build-log.txt
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr ../AmbuLink-iPhone.ipa Payload
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: test-ipa
+          name: AmbuLink iPhone test (IPA)
+          body: Unsigned IPA for iPhone. Install with Sideloadly using your Apple ID. Login with test number +977 9800000001.
+          prerelease: true
+          make_latest: false
+          files: AmbuLink-iPhone.ipa
+      - name: Publish build log on failure
+        if: failure()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: test-ipa-log
+          name: AmbuLink iOS build log
+          prerelease: true
+          make_latest: false
+          files: ios-build-log.txt
