@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { DISPATCH_POLICIES, DriverCandidate, radiusForRound, searchExpired, selectCandidates, typeMatches } from '../../src/domain/dispatch';
-import { DEFAULT_TARIFFS, estimateFare, mergeTariffs } from '../../src/domain/fare';
+import { DISPATCH_POLICIES, dispatchPolicyFor, DriverCandidate, radiusForRound, RIDE_DISPATCH_POLICY, searchExpired, selectCandidates, typeMatches } from '../../src/domain/dispatch';
+import { DEFAULT_RIDE_TARIFFS, DEFAULT_TARIFFS, estimateFare, estimateRideFare, mergeTariffs } from '../../src/domain/fare';
 import { approxEtaMinutes, coarsen, haversineKm, isValidLatLng } from '../../src/domain/geo';
 import { canDriverTransition, canDriverWithdraw, canPatientCancel, isActive } from '../../src/domain/status';
 import { accountDeletionBlocker, modeSwitchBlocker } from '../../src/domain/mode';
@@ -236,5 +236,33 @@ describe('account deletion', () => {
     assert.match(accountDeletionBlocker({ patientActiveBookingId: 'b1' }) ?? '', /active ambulance request/);
     assert.match(accountDeletionBlocker({ driverTripBookingId: 'b2' }) ?? '', /on a trip/);
     assert.equal(accountDeletionBlocker({}), null);
+  });
+});
+
+describe('ride sharing', () => {
+  const base = { available: true, verified: true, online: true, ambulanceType: 'basic' as const };
+  it('sends rides only to the chosen vehicle and ambulance requests only to ambulances', () => {
+    const now = Date.now();
+    const candidates = [
+      { ...base, driverId: 'amb', distanceKm: 1, updatedAtMs: now },
+      { ...base, driverId: 'bike', vehicleKind: 'bike' as const, distanceKm: 1.2, updatedAtMs: now },
+      { ...base, driverId: 'car', vehicleKind: 'car' as const, distanceKm: 1.5, updatedAtMs: now },
+    ];
+    const common = { candidates, radiusKm: 5, batchSize: 5, requestedType: 'any' as const, condition: 'normal' as const, excludedDriverIds: [], nowMs: now };
+    assert.deepEqual(selectCandidates({ ...common, service: 'ride', rideVehicle: 'bike' }).map((c) => c.driverId), ['bike']);
+    assert.deepEqual(selectCandidates({ ...common, service: 'ride', rideVehicle: 'car' }).map((c) => c.driverId), ['car']);
+    assert.deepEqual(selectCandidates(common).map((c) => c.driverId), ['amb']);
+  });
+  it('prices bike below car and respects the minimum fare', () => {
+    const bike = estimateRideFare(6, 'bike');
+    const car = estimateRideFare(6, 'car');
+    assert.ok(bike.amount < car.amount);
+    assert.equal(estimateRideFare(0.5, 'bike').amount, DEFAULT_RIDE_TARIFFS.bike.minimumFare);
+    assert.equal(bike.amount % 5, 0);
+  });
+  it('uses the short ride search window', () => {
+    assert.equal(dispatchPolicyFor('ride', 'critical'), RIDE_DISPATCH_POLICY);
+    assert.ok(searchExpired('normal', 0, 9 * 60_000, 'ride'));
+    assert.ok(!searchExpired('normal', 0, 9 * 60_000, 'ambulance'));
   });
 });

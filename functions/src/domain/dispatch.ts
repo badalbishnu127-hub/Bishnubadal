@@ -1,4 +1,4 @@
-import { AmbulanceType, Condition, RequestedAmbulanceType } from './types';
+import { AmbulanceType, Condition, RequestedAmbulanceType, RideVehicle, Service, VehicleKind } from './types';
 
 /**
  * Dispatch policy per patient condition.
@@ -25,6 +25,19 @@ export const DISPATCH_POLICIES: Record<Condition, DispatchPolicy> = {
   normal: { radiiKm: [5, 10, 15], batchSize: 2, offerTimeoutSec: 45, retryDelaySec: 45, maxSearchMinutes: 25 },
 };
 
+/** Ride sharing: small radius, quick offers, short search. */
+export const RIDE_DISPATCH_POLICY: DispatchPolicy = {
+  radiiKm: [2, 4, 7],
+  batchSize: 5,
+  offerTimeoutSec: 20,
+  retryDelaySec: 20,
+  maxSearchMinutes: 8,
+};
+
+export function dispatchPolicyFor(service: Service, condition: Condition): DispatchPolicy {
+  return service === 'ride' ? RIDE_DISPATCH_POLICY : DISPATCH_POLICIES[condition];
+}
+
 /** Location fixes older than this are treated as stale and the driver is skipped. */
 export const DRIVER_LOCATION_MAX_AGE_SEC = 180;
 
@@ -32,6 +45,8 @@ export interface DriverCandidate {
   driverId: string;
   distanceKm: number;
   ambulanceType: AmbulanceType;
+  /** Missing on drivers registered before ride sharing: treated as 'ambulance'. */
+  vehicleKind?: VehicleKind;
   updatedAtMs: number;
   available: boolean;
   verified: boolean;
@@ -68,7 +83,10 @@ export function selectCandidates(params: {
   condition: Condition;
   excludedDriverIds: Iterable<string>;
   nowMs: number;
+  service?: Service;
+  rideVehicle?: RideVehicle | null;
 }): DriverCandidate[] {
+  const service = params.service ?? 'ambulance';
   const excluded = new Set(params.excludedDriverIds);
   const maxAgeMs = DRIVER_LOCATION_MAX_AGE_SEC * 1000;
   return params.candidates
@@ -80,12 +98,25 @@ export function selectCandidates(params: {
         !excluded.has(c.driverId) &&
         params.nowMs - c.updatedAtMs <= maxAgeMs &&
         c.distanceKm <= params.radiusKm &&
-        typeMatches(params.requestedType, c.ambulanceType, params.condition),
+        vehicleMatches(c, service, params.rideVehicle ?? null, params.requestedType, params.condition),
     )
     .sort((a, b) => a.distanceKm - b.distanceKm)
     .slice(0, params.batchSize);
 }
 
-export function searchExpired(condition: Condition, createdAtMs: number, nowMs: number): boolean {
-  return nowMs - createdAtMs > DISPATCH_POLICIES[condition].maxSearchMinutes * 60_000;
+/** Ambulance requests go only to ambulances of a fitting type; rides only to the chosen vehicle. */
+export function vehicleMatches(
+  c: Pick<DriverCandidate, 'vehicleKind' | 'ambulanceType'>,
+  service: Service,
+  rideVehicle: RideVehicle | null,
+  requestedType: RequestedAmbulanceType,
+  condition: Condition,
+): boolean {
+  const kind = c.vehicleKind ?? 'ambulance';
+  if (service === 'ride') return rideVehicle != null && kind === rideVehicle;
+  return kind === 'ambulance' && typeMatches(requestedType, c.ambulanceType, condition);
+}
+
+export function searchExpired(condition: Condition, createdAtMs: number, nowMs: number, service: Service = 'ambulance'): boolean {
+  return nowMs - createdAtMs > dispatchPolicyFor(service, condition).maxSearchMinutes * 60_000;
 }

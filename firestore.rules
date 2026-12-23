@@ -188,14 +188,17 @@ service cloud.firestore {
       allow create, update: if isSelf(uid) && activeUser()
         && driverEditable(uid)
         && request.resource.data.keys().hasOnly([
-             'driverId', 'registrationNumber', 'type', 'model', 'vehiclePhotoUrl',
+             'driverId', 'kind', 'registrationNumber', 'type', 'model', 'vehiclePhotoUrl',
              'bluebookUrl', 'bluebookValidUntil', 'insuranceUrl', 'permitUrl', 'equipment',
              'createdAt', 'updatedAt'])
         && (!('bluebookValidUntil' in request.resource.data)
             || request.resource.data.bluebookValidUntil is timestamp)
         && request.resource.data.driverId == uid
         && isShortString(request.resource.data.registrationNumber, 30)
-        && request.resource.data.type in ['basic', 'advanced', 'icu', 'mortuary', 'neonatal'];
+        // Vehicle kind: an ambulance (with its type) or a ride-sharing bike / car.
+        && request.resource.data.get('kind', 'ambulance') in ['ambulance', 'bike', 'car']
+        && (request.resource.data.get('kind', 'ambulance') != 'ambulance'
+            || request.resource.data.type in ['basic', 'advanced', 'icu', 'mortuary', 'neonatal']);
       allow delete: if false;
     }
 

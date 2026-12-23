@@ -35,7 +35,7 @@ export const setDriverAvailability = callable<unknown, unknown>('setDriverAvaila
     requireApproved(driver.get('verificationStatus'));
     const pos = v.place({ lat: data.lat, lng: data.lng, address: '' }, 'location');
     const amb = await col.ambulances().doc(ctx.uid).get();
-    if (!amb.exists) throw new HttpsError('failed-precondition', 'Register your ambulance first.');
+    if (!amb.exists) throw new HttpsError('failed-precondition', 'Register your vehicle first.');
     // Documents must still be valid every time a driver goes online, not only at approval.
     const licence = driver.get('licenseExpiry');
     const bluebook = amb.get('bluebookValidUntil');
@@ -43,7 +43,7 @@ export const setDriverAvailability = callable<unknown, unknown>('setDriverAvaila
       throw new HttpsError('failed-precondition', 'Your driving licence has expired. Renew it and contact AMBULINK support.');
     }
     if (bluebook && !isStillValid(bluebook)) {
-      throw new HttpsError('failed-precondition', 'Your ambulance bluebook has expired. Renew it and contact AMBULINK support.');
+      throw new HttpsError('failed-precondition', 'Your vehicle bluebook has expired. Renew it and contact AMBULINK support.');
     }
     await db.runTransaction(async (tx) => {
       const loc = await tx.get(locRef);
@@ -56,7 +56,8 @@ export const setDriverAvailability = callable<unknown, unknown>('setDriverAvaila
           available: bookingId == null,
           verified: true,
           bookingId,
-          ambulanceType: amb.get('type'),
+          ambulanceType: amb.get('type') ?? null,
+          vehicleKind: amb.get('kind') ?? 'ambulance',
           lat: pos.lat,
           lng: pos.lng,
           geohash: geohashForLocation([pos.lat, pos.lng]),
@@ -106,10 +107,12 @@ export const submitDriverVerification = callable<unknown, unknown>('submitDriver
     need((DRIVING_EXPERIENCE as readonly string[]).includes(d.get('experience')), 'driving experience');
     need(d.get('serviceAreaId'), 'service area');
     need(d.get('emergencyContactName') && d.get('emergencyContactPhone'), 'emergency contact');
-    need(a.exists, 'ambulance details');
+    need(a.exists, 'vehicle details');
     if (a.exists) {
-      need(a.get('registrationNumber'), 'ambulance registration number');
-      need(a.get('type'), 'ambulance type');
+      const kind = a.get('kind') ?? 'ambulance';
+      need(a.get('registrationNumber'), 'vehicle registration number');
+      if (kind === 'ambulance') need(a.get('type'), 'ambulance type');
+      else need(a.get('model'), 'vehicle model and colour');
       need(a.get('vehiclePhotoUrl'), 'vehicle photo');
       need(a.get('bluebookUrl'), 'bluebook (vehicle registration certificate)');
       need(a.get('bluebookValidUntil'), 'bluebook renewal date');
@@ -167,6 +170,11 @@ export const acceptBooking = callable<unknown, unknown>('acceptBooking', async (
     if (currentBooking && currentBooking !== bookingId) {
       throw new HttpsError('failed-precondition', 'You already have an active trip.');
     }
+    const service = b.get('service') ?? 'ambulance';
+    const kind = amb.get('kind') ?? 'ambulance';
+    if ((service === 'ride' && kind !== b.get('rideVehicle')) || (service !== 'ride' && kind !== 'ambulance')) {
+      throw new HttpsError('failed-precondition', 'This request is for a different vehicle.');
+    }
 
     const now = Timestamp.now();
     tx.update(ref, {
@@ -181,6 +189,7 @@ export const acceptBooking = callable<unknown, unknown>('acceptBooking', async (
         ambulanceRegistration: amb.get('registrationNumber') ?? '',
         ambulanceType: amb.get('type') ?? null,
         ambulanceModel: amb.get('model') ?? null,
+        vehicleKind: kind,
       },
       offeredDriverIds: [],
       offerExpiresAt: null,
@@ -196,6 +205,7 @@ export const acceptBooking = callable<unknown, unknown>('acceptBooking', async (
       pickup: b.get('pickup') as { lat: number; lng: number },
       driverPos: { lat: loc.get('lat') as number, lng: loc.get('lng') as number },
       driverName: (d.get('fullName') ?? 'Your driver') as string,
+      service: service as string,
     };
   });
 
@@ -213,7 +223,9 @@ export const acceptBooking = callable<unknown, unknown>('acceptBooking', async (
       type: 'booking_update',
       bookingId,
       priority: 'high',
-      ...messages.driverAccepted(out.driverName, route.durationMinutes),
+      ...(out.service === 'ride'
+        ? messages.rideAccepted(out.driverName, route.durationMinutes)
+        : messages.driverAccepted(out.driverName, route.durationMinutes)),
     }),
     notifyUsers(out.others, { type: 'booking_taken', bookingId, inbox: false, priority: 'normal', ...messages.requestTaken() }),
   ]);
@@ -266,7 +278,11 @@ export const updateTripStatus = callable<unknown, unknown>('updateTripStatus', a
     const [b, loc] = await Promise.all([tx.get(ref), tx.get(locRef)]);
     if (!b.exists || b.get('driverId') !== ctx.uid) throw new HttpsError('not-found', 'Trip not found.');
     const current = b.get('status') as BookingStatus;
-    if (current === next) return { patientId: b.get('patientId') as string, changed: false };
+    const service = (b.get('service') ?? 'ambulance') as string;
+    if (current === next) return { patientId: b.get('patientId') as string, changed: false, service };
+    if (service === 'ride' && next === 'reached_hospital') {
+      throw new HttpsError('failed-precondition', 'Rides go straight from trip started to completed.');
+    }
     if (!canDriverTransition(current, next)) {
       throw new HttpsError('failed-precondition', `Cannot change trip from ${current} to ${next}.`);
     }
@@ -301,11 +317,16 @@ export const updateTripStatus = callable<unknown, unknown>('updateTripStatus', a
       { action: 'booking.status_changed', actorId: ctx.uid, actorRole: 'driver', bookingId, details: { from: current, to: next } },
       tx,
     );
-    return { patientId, changed: true };
+    return { patientId, changed: true, service };
   });
 
   if (out.changed) {
-    await notifyUsers([out.patientId], { type: 'booking_update', bookingId, priority: 'high', ...messages.status(next) });
+    await notifyUsers([out.patientId], {
+      type: 'booking_update',
+      bookingId,
+      priority: 'high',
+      ...(out.service === 'ride' ? messages.rideStatus(next) : messages.status(next)),
+    });
   }
   return { ok: true, status: next };
 });
@@ -340,10 +361,19 @@ export const withdrawFromBooking = callable<unknown, unknown>('withdrawFromBooki
     });
     if (loc.exists) tx.update(locRef, { bookingId: null, available: loc.get('online') === true });
     audit({ action: 'booking.driver_withdrew', actorId: ctx.uid, actorRole: 'driver', bookingId, details: { reason } }, tx);
-    return { patientId: b.get('patientId') as string, round: b.get('dispatchRound') as number };
+    return {
+      patientId: b.get('patientId') as string,
+      round: b.get('dispatchRound') as number,
+      service: (b.get('service') ?? 'ambulance') as string,
+    };
   });
 
-  await notifyUsers([out.patientId], { type: 'booking_update', bookingId, priority: 'high', ...messages.driverWithdrew() });
+  await notifyUsers([out.patientId], {
+    type: 'booking_update',
+    bookingId,
+    priority: 'high',
+    ...(out.service === 'ride' ? messages.riderWithdrew() : messages.driverWithdrew()),
+  });
   await runDispatchRound(bookingId, { expectedRound: out.round });
   return { ok: true };
 });

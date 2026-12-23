@@ -33,6 +33,43 @@ export const messages = {
       },
     };
   },
+  newRide: (vehicle: string, distanceKm: number, fare: number | null) => ({
+    title: {
+      en: vehicle === 'bike' ? '🏍️ New bike ride request' : '🚕 New car ride request',
+      ne: vehicle === 'bike' ? '🏍️ नयाँ बाइक राइड अनुरोध' : '🚕 नयाँ कार राइड अनुरोध',
+    },
+    body: {
+      en: `Passenger about ${distanceKm.toFixed(1)} km away${fare ? ` · about Rs ${fare}` : ''}. Open AMBULINK to accept.`,
+      ne: `यात्री करिब ${distanceKm.toFixed(1)} कि.मी. टाढा${fare ? ` · करिब रु ${fare}` : ''}। स्वीकार गर्न AMBULINK खोल्नुहोस्।`,
+    },
+  }),
+  rideAccepted: (driverName: string, eta: number | null) => ({
+    title: { en: 'Ride accepted', ne: 'राइड स्वीकार भयो' },
+    body: {
+      en: `${driverName} is coming to pick you up${eta ? ` in about ${eta} min` : ''}.`,
+      ne: `${driverName} तपाईंलाई लिन आउँदै हुनुहुन्छ${eta ? ` (करिब ${eta} मिनेट)` : ''}।`,
+    },
+  }),
+  rideStatus: (status: string) => {
+    const map: Record<string, LocalizedText> = {
+      on_the_way: { en: 'Your rider is on the way.', ne: 'तपाईंको चालक बाटोमा हुनुहुन्छ।' },
+      arrived: { en: 'Your rider has arrived at the pickup point.', ne: 'चालक पिकअप स्थानमा आइपुग्नुभयो।' },
+      picked_up: { en: 'Trip started. Enjoy the ride.', ne: 'यात्रा सुरु भयो। शुभ यात्रा।' },
+      completed: { en: 'Trip completed. Please pay the fare in cash and rate your rider.', ne: 'यात्रा सम्पन्न। भाडा नगदमा तिर्नुहोस् र चालकलाई मूल्याङ्कन गर्नुहोस्।' },
+    };
+    return {
+      title: { en: 'Ride update', ne: 'राइड अपडेट' },
+      body: map[status] ?? { en: `Status: ${status}`, ne: `स्थिति: ${status}` },
+    };
+  },
+  noRider: () => ({
+    title: { en: 'No rider available', ne: 'चालक उपलब्ध छैन' },
+    body: { en: 'No rider accepted your request. Please try again in a few minutes.', ne: 'कुनै चालकले अनुरोध स्वीकार गरेनन्। केही मिनेटपछि फेरि प्रयास गर्नुहोस्।' },
+  }),
+  riderWithdrew: () => ({
+    title: { en: 'Finding another rider', ne: 'अर्को चालक खोज्दै' },
+    body: { en: 'Your rider could not continue. We are finding another one.', ne: 'तपाईंको चालकले जारी राख्न सक्नुभएन। अर्को खोज्दैछौं।' },
+  }),
   requestTaken: () => ({
     title: { en: 'Request no longer available', ne: 'अनुरोध अब उपलब्ध छैन' },
     body: { en: 'Another ambulance has accepted or the request was closed.', ne: 'अर्को एम्बुलेन्सले स्वीकार गर्‍यो वा अनुरोध बन्द भयो।' },

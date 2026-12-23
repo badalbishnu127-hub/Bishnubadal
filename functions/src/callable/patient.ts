@@ -1,8 +1,8 @@
 import { HttpsError } from 'firebase-functions/v2/https';
-import { estimateFare } from '../domain/fare';
+import { estimateFare, estimateRideFare } from '../domain/fare';
 import { coarsen, haversineKm, approxEtaMinutes, approxRoadKm } from '../domain/geo';
 import { canPatientCancel, isActive } from '../domain/status';
-import { bookingPriority } from '../domain/types';
+import { bookingPriority, RIDE_PRIORITY, RIDE_SEATS, RIDE_VEHICLES } from '../domain/types';
 import * as v from '../domain/validation';
 import { audit } from '../lib/audit';
 import { callable, requireCtx } from '../lib/callable';
@@ -10,10 +10,10 @@ import { col, db, FieldValue, Timestamp } from '../lib/firebase';
 import { messages } from '../lib/messages';
 import { notifyUsers } from '../lib/notify';
 import { computeRoute } from '../lib/routing';
-import { loadTariffs } from '../lib/tariffs';
+import { loadRideTariffs, loadTariffs } from '../lib/tariffs';
 import { findCandidates, releasePatient, runDispatchRound } from '../services/dispatch';
 import { geohashForLocation } from 'geofire-common';
-import { typeMatches } from '../domain/dispatch';
+import { vehicleMatches } from '../domain/dispatch';
 
 /** Shows how many ambulances are nearby, with coarse positions and no identities. */
 export const getNearbyAmbulances = callable<unknown, unknown>('getNearbyAmbulances', async (raw) => {
@@ -29,7 +29,7 @@ export const getNearbyAmbulances = callable<unknown, unknown>('getNearbyAmbulanc
       c.verified &&
       c.distanceKm <= radiusKm &&
       now - c.updatedAtMs < 180_000 &&
-      typeMatches(type, c.ambulanceType, 'normal'),
+      vehicleMatches(c, 'ambulance', null, type, 'normal'),
   );
   candidates.sort((a, b) => a.distanceKm - b.distanceKm);
   // Positions are re-fetched by the driver's own location doc; only coarse data is shared here.
@@ -123,6 +123,7 @@ export const createBooking = callable<unknown, unknown>('createBooking', async (
     const now = Timestamp.now();
     tx.set(bookingRef, {
       id: bookingRef.id,
+      service: 'ambulance',
       patientId: ctx.uid,
       // For a bystander request the patient is usually a stranger whose name is unknown.
       patientName:
@@ -274,4 +275,126 @@ export const rateTrip = callable<unknown, unknown>('rateTrip', async (raw, c) =>
     tx.update(driverRef, { rating: newAvg, ratingCount: newCount });
   });
   return { ok: true };
+});
+
+/** Ride sharing: how many bikes and cars are near the passenger right now (no identities). */
+export const getNearbyRides = callable<unknown, unknown>('getNearbyRides', async (raw) => {
+  const data = v.asObject(raw, 'request');
+  const center = v.place({ ...data, address: '' }, 'location');
+  const now = Date.now();
+  const pool = (await findCandidates(center, 5)).filter(
+    (c) => c.online && c.available && c.verified && c.distanceKm <= 5 && now - c.updatedAtMs < 180_000,
+  );
+  const out: Record<string, { count: number; nearestKm: number | null; etaMinutes: number | null }> = {};
+  for (const vehicle of RIDE_VEHICLES) {
+    const list = pool.filter((c) => c.vehicleKind === vehicle).sort((a, b) => a.distanceKm - b.distanceKm);
+    const nearest = list[0]?.distanceKm ?? null;
+    out[vehicle] = {
+      count: list.length,
+      nearestKm: nearest == null ? null : Math.round(nearest * 10) / 10,
+      etaMinutes: nearest == null ? null : approxEtaMinutes(nearest * 1.35),
+    };
+  }
+  return { vehicles: out, approximate: true };
+});
+
+/** Ride sharing: fares for bike and car between pickup and drop. */
+export const getRideEstimate = callable<unknown, unknown>('getRideEstimate', async (raw) => {
+  const data = v.asObject(raw, 'request');
+  const pickup = v.place(data.pickup, 'pickup');
+  const destination = v.place(data.destination, 'destination');
+  if (haversineKm(pickup, destination) > 150) throw new HttpsError('invalid-argument', 'Ride too long.');
+  const [route, tariffs] = await Promise.all([computeRoute(pickup, destination), loadRideTariffs()]);
+  return {
+    route,
+    fares: Object.fromEntries(RIDE_VEHICLES.map((veh) => [veh, estimateRideFare(route.distanceKm, veh, tariffs, route.approximate)])),
+  };
+});
+
+/**
+ * Ride sharing: books a bike or car taxi and starts dispatch. Shares the
+ * one-active-trip-per-person lock with ambulance requests, so nobody can hold
+ * a ride while an ambulance request is open (or the other way round).
+ */
+export const createRide = callable<unknown, unknown>('createRide', async (raw, c) => {
+  const ctx = requireCtx(c);
+  const data = v.asObject(raw, 'request');
+  const vehicle = v.rideVehicle(data.vehicle);
+  const pickup = v.place(data.pickup, 'pickup');
+  const destination = v.place(data.destination, 'destination');
+  if (haversineKm(pickup, destination) < 0.2) throw new HttpsError('invalid-argument', 'Pickup and drop are too close.');
+  if (haversineKm(pickup, destination) > 150) throw new HttpsError('invalid-argument', 'Ride too long.');
+  const seats = typeof data.seats === 'number' && Number.isInteger(data.seats) ? data.seats : 1;
+  if (seats < 1 || seats > RIDE_SEATS[vehicle]) {
+    throw new HttpsError('invalid-argument', `A ${vehicle} takes 1 to ${RIDE_SEATS[vehicle]} passengers.`);
+  }
+  const notes = v.str(data.notes, 'notes', { max: 200, optional: true }) ?? '';
+  const requestId = data.clientRequestId ? v.id(data.clientRequestId, 'clientRequestId') : null;
+
+  const userSnap = await col.users().doc(ctx.uid).get();
+  if (!userSnap.exists || userSnap.get('role') !== 'patient') {
+    throw new HttpsError('permission-denied', 'Switch to customer mode to book a ride.');
+  }
+  const tariffs = await loadRideTariffs();
+  const tripKm = approxRoadKm(pickup, destination);
+  const fare = estimateRideFare(tripKm, vehicle, tariffs, true);
+
+  const patientRef = col.patients().doc(ctx.uid);
+  const bookingRef = requestId ? col.bookings().doc(`${ctx.uid.slice(0, 12)}_${requestId}`) : col.bookings().doc();
+
+  const result = await db.runTransaction(async (tx) => {
+    const [patientSnap, existing] = await Promise.all([tx.get(patientRef), tx.get(bookingRef)]);
+    if (existing.exists) return { bookingId: bookingRef.id, duplicate: true };
+    const activeId: string | null = patientSnap.exists ? patientSnap.get('activeBookingId') ?? null : null;
+    if (activeId) {
+      const active = await tx.get(col.bookings().doc(activeId));
+      if (active.exists && isActive(active.get('status'))) {
+        throw new HttpsError('already-exists', 'You already have an active trip.', { bookingId: activeId });
+      }
+    }
+    const now = Timestamp.now();
+    tx.set(bookingRef, {
+      id: bookingRef.id,
+      service: 'ride',
+      rideVehicle: vehicle,
+      seats,
+      patientId: ctx.uid,
+      patientName: userSnap.get('displayName') ?? 'Passenger',
+      patientPhone: ctx.phone,
+      requesterRelation: 'self',
+      requesterName: userSnap.get('displayName') ?? null,
+      requesterPhone: ctx.phone,
+      caseType: null,
+      injuredCount: null,
+      // Rides reuse the booking pipeline; condition only selects defaults and is never shown.
+      condition: 'normal',
+      priority: RIDE_PRIORITY,
+      ambulanceType: 'any',
+      notes,
+      pickup: { ...pickup, geohash: geohashForLocation([pickup.lat, pickup.lng]) },
+      destination,
+      status: 'searching',
+      statusHistory: [{ status: 'searching', at: now, by: ctx.uid }],
+      driverId: null,
+      driver: null,
+      offeredDriverIds: [],
+      notifiedDriverIds: [],
+      rejectedDriverIds: [],
+      dispatchRound: 0,
+      offerExpiresAt: null,
+      searchRadiusKm: null,
+      fareEstimate: fare,
+      tripDistanceKm: Math.round(tripKm * 10) / 10,
+      payment: { method: 'cash', status: 'unpaid', amount: null, currency: 'NPR' },
+      driverEta: null,
+      rated: false,
+      createdAt: now,
+      updatedAt: now,
+    });
+    tx.set(patientRef, { activeBookingId: bookingRef.id, totalRides: FieldValue.increment(1), updatedAt: now }, { merge: true });
+    audit({ action: 'ride.created', actorId: ctx.uid, actorRole: 'patient', bookingId: bookingRef.id, details: { vehicle, seats } }, tx);
+    return { bookingId: bookingRef.id, duplicate: false };
+  });
+  if (!result.duplicate) await runDispatchRound(result.bookingId);
+  return { ...result, fare };
 });

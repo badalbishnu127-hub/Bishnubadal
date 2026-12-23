@@ -76,6 +76,24 @@ export function bookingPriority(condition: Condition, caseType: CaseType): numbe
   return CONDITION_PRIORITY[condition] - (caseType === 'accident' ? 0.5 : 0);
 }
 
+/** The two services offered after login: ambulance (emergency) and ride sharing. */
+export const SERVICES = ['ambulance', 'ride'] as const;
+export type Service = (typeof SERVICES)[number];
+
+/** Ride-sharing vehicles: bike taxi and car taxi. */
+export const RIDE_VEHICLES = ['bike', 'car'] as const;
+export type RideVehicle = (typeof RIDE_VEHICLES)[number];
+
+/** What a driver drives. Ambulance drivers never get ride requests and vice versa. */
+export const VEHICLE_KINDS = ['ambulance', 'bike', 'car'] as const;
+export type VehicleKind = (typeof VEHICLE_KINDS)[number];
+
+/** Seats a passenger can book per ride vehicle. */
+export const RIDE_SEATS: Record<RideVehicle, number> = { bike: 1, car: 4 };
+
+/** Rides are always dispatched after every ambulance request (lower number = sooner). */
+export const RIDE_PRIORITY = 10;
+
 export const AMBULANCE_TYPES = ['basic', 'advanced', 'icu', 'mortuary', 'neonatal'] as const;
 export type AmbulanceType = (typeof AMBULANCE_TYPES)[number];
 export type RequestedAmbulanceType = AmbulanceType | 'any';

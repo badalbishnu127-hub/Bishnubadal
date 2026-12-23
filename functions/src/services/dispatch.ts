@@ -3,13 +3,13 @@ import { getFunctions } from 'firebase-admin/functions';
 import { DocumentData, Transaction } from 'firebase-admin/firestore';
 import { distanceBetween, geohashQueryBounds } from 'geofire-common';
 import {
-  DISPATCH_POLICIES,
+  dispatchPolicyFor,
   DriverCandidate,
   radiusForRound,
   searchExpired,
   selectCandidates,
 } from '../domain/dispatch';
-import { AmbulanceType, Condition, LatLng, RequestedAmbulanceType } from '../domain/types';
+import { AmbulanceType, Condition, LatLng, RequestedAmbulanceType, RideVehicle, Service, VehicleKind } from '../domain/types';
 import { audit } from '../lib/audit';
 import { col, db, FieldValue, REGION, Timestamp, toMillis } from '../lib/firebase';
 import { messages } from '../lib/messages';
@@ -43,6 +43,7 @@ export async function findCandidates(center: LatLng, radiusKm: number): Promise<
         driverId: doc.id,
         distanceKm: distanceBetween([d.lat, d.lng], [center.lat, center.lng]),
         ambulanceType: d.ambulanceType as AmbulanceType,
+        vehicleKind: (d.vehicleKind ?? 'ambulance') as VehicleKind,
         updatedAtMs: toMillis(d.updatedAt),
         available: d.available === true,
         verified: d.verified === true,
@@ -80,11 +81,13 @@ async function expireSearch(bookingId: string): Promise<void> {
   const ref = col.bookings().doc(bookingId);
   let patientId = '';
   let lastOffered: string[] = [];
+  let service: Service = 'ambulance';
   const done = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists || snap.get('status') !== 'searching') return false;
     patientId = snap.get('patientId');
     lastOffered = snap.get('offeredDriverIds') ?? [];
+    service = (snap.get('service') ?? 'ambulance') as Service;
     await releasePatient(tx, patientId, bookingId);
     const now = Timestamp.now();
     tx.update(ref, {
@@ -102,7 +105,7 @@ async function expireSearch(bookingId: string): Promise<void> {
   });
   if (!done) return;
   await Promise.all([
-    notifyUsers([patientId], { type: 'booking_cancelled', bookingId, priority: 'high', ...messages.noDriver() }),
+    notifyUsers([patientId], { type: 'booking_cancelled', bookingId, priority: 'high', ...((service as Service) === 'ride' ? messages.noRider() : messages.noDriver()) }),
     notifyUsers(lastOffered, { type: 'booking_taken', bookingId, inbox: false, priority: 'normal', ...messages.requestTaken() }),
   ]);
 }
@@ -131,12 +134,14 @@ export async function runDispatchRound(
     if (remaining > 500) return { notExpiredForMs: remaining };
   }
   const condition = b.condition as Condition;
-  if (searchExpired(condition, toMillis(b.createdAt), now)) {
+  const service = (b.service ?? 'ambulance') as Service;
+  const rideVehicle = (b.rideVehicle ?? null) as RideVehicle | null;
+  if (searchExpired(condition, toMillis(b.createdAt), now, service)) {
     await expireSearch(bookingId);
     return 'done';
   }
 
-  const policy = DISPATCH_POLICIES[condition];
+  const policy = dispatchPolicyFor(service, condition);
   const rejected: string[] = b.rejectedDriverIds ?? [];
   const alreadyNotified: string[] = b.notifiedDriverIds ?? [];
   const excluded = new Set([...rejected, ...alreadyNotified]);
@@ -160,6 +165,8 @@ export async function runDispatchRound(
       condition,
       excludedDriverIds: excluded,
       nowMs: now,
+      service,
+      rideVehicle,
     });
   } while (selected.length === 0 && round < policy.radiiKm.length);
 
@@ -189,16 +196,18 @@ export async function runDispatchRound(
   });
   if (!committed) return 'skipped';
 
-  logger.info('dispatch round', { bookingId, condition, round, radiusKm, offered: newIds.length });
+  logger.info('dispatch round', { bookingId, service, condition, round, radiusKm, offered: newIds.length });
 
   await Promise.all([
     ...selected.map((c) =>
       notifyUsers([c.driverId], {
         type: 'booking_offer',
         bookingId,
-        priority: condition === 'critical' ? 'emergency' : 'high',
-        data: { condition, caseType: b.caseType ?? 'medical' },
-        ...messages.newRequest(condition, c.distanceKm, b.caseType ?? 'medical', b.injuredCount ?? 1),
+        priority: service === 'ride' ? 'high' : condition === 'critical' ? 'emergency' : 'high',
+        data: service === 'ride' ? { service, rideVehicle: rideVehicle ?? '' } : { condition, caseType: b.caseType ?? 'medical' },
+        ...(service === 'ride'
+          ? messages.newRide(rideVehicle ?? 'bike', c.distanceKm, b.fareEstimate?.amount ?? null)
+          : messages.newRequest(condition, c.distanceKm, b.caseType ?? 'medical', b.injuredCount ?? 1)),
       }),
     ),
     enqueueTimeout(bookingId, round, delaySec),

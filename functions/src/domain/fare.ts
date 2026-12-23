@@ -1,4 +1,4 @@
-import { AmbulanceType, RequestedAmbulanceType } from './types';
+import { AmbulanceType, RequestedAmbulanceType, RIDE_VEHICLES, RideVehicle } from './types';
 
 export interface Tariff {
   baseFare: number; // NPR, covers the first `includedKm`
@@ -78,6 +78,62 @@ export function estimateFare(
     high: roundNpr(amount * (1 + spread)),
     distanceKm: Math.round(km * 10) / 10,
     tariffType: type,
+    approximate,
+  };
+}
+
+/**
+ * Default ride-sharing tariffs (NPR). Placeholders for the operator to review;
+ * overridable in Firestore `config/tariffs` under keys `ride_bike` / `ride_car`.
+ */
+export const DEFAULT_RIDE_TARIFFS: Record<RideVehicle, Tariff> = {
+  bike: { baseFare: 60, includedKm: 2, perKm: 22, minimumFare: 60 },
+  car: { baseFare: 150, includedKm: 2, perKm: 50, minimumFare: 150 },
+};
+
+export function mergeRideTariffs(overrides: unknown): Record<RideVehicle, Tariff> {
+  const result = { ...DEFAULT_RIDE_TARIFFS };
+  if (!overrides || typeof overrides !== 'object') return result;
+  for (const key of RIDE_VEHICLES) {
+    const o = (overrides as Record<string, unknown>)[`ride_${key}`];
+    if (!o || typeof o !== 'object') continue;
+    const t = o as Record<string, unknown>;
+    const pick = (k: keyof Tariff) =>
+      typeof t[k] === 'number' && Number.isFinite(t[k]) && (t[k] as number) >= 0 ? (t[k] as number) : DEFAULT_RIDE_TARIFFS[key][k];
+    result[key] = { baseFare: pick('baseFare'), includedKm: pick('includedKm'), perKm: pick('perKm'), minimumFare: pick('minimumFare') };
+  }
+  return result;
+}
+
+export interface RideFareEstimate {
+  currency: 'NPR';
+  amount: number;
+  low: number;
+  high: number;
+  distanceKm: number;
+  vehicle: RideVehicle;
+  approximate: boolean;
+}
+
+/** Ride fare: base covers the first km, then per km; rounded to 5 NPR. */
+export function estimateRideFare(
+  distanceKm: number,
+  vehicle: RideVehicle,
+  tariffs: Record<RideVehicle, Tariff> = DEFAULT_RIDE_TARIFFS,
+  approximate = true,
+): RideFareEstimate {
+  const t = tariffs[vehicle];
+  const km = Math.max(0, distanceKm);
+  const r5 = (n: number) => Math.round(n / 5) * 5;
+  const amount = r5(Math.max(t.minimumFare, t.baseFare + Math.max(0, km - t.includedKm) * t.perKm));
+  const spread = approximate ? 0.15 : 0.08;
+  return {
+    currency: 'NPR',
+    amount,
+    low: r5(Math.max(t.minimumFare, amount * (1 - spread))),
+    high: r5(amount * (1 + spread)),
+    distanceKm: Math.round(km * 10) / 10,
+    vehicle,
     approximate,
   };
 }

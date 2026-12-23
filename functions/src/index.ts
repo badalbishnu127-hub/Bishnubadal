@@ -2,7 +2,17 @@
  * AMBULINK Cloud Functions entry point.
  * All booking state changes run here, server-side, inside Firestore transactions.
  */
-export { getNearbyAmbulances, getFareEstimate, getRoute, createBooking, cancelBooking, rateTrip } from './callable/patient';
+export {
+  getNearbyAmbulances,
+  getFareEstimate,
+  getRoute,
+  createBooking,
+  cancelBooking,
+  rateTrip,
+  getNearbyRides,
+  getRideEstimate,
+  createRide,
+} from './callable/patient';
 export {
   setDriverAvailability,
   submitDriverVerification,

@@ -14,6 +14,10 @@ import {
   Condition,
   Place,
   RequestedAmbulanceType,
+  RIDE_VEHICLES,
+  RideVehicle,
+  VEHICLE_KINDS,
+  VehicleKind,
 } from './types';
 
 export class ValidationError extends Error {
@@ -96,6 +100,21 @@ export function ambulanceType(v: unknown): RequestedAmbulanceType {
     throw new ValidationError('Unknown ambulance type');
   }
   return v as RequestedAmbulanceType;
+}
+
+export function rideVehicle(v: unknown): RideVehicle {
+  if (typeof v !== 'string' || !(RIDE_VEHICLES as readonly string[]).includes(v)) {
+    throw new ValidationError('vehicle must be bike or car');
+  }
+  return v as RideVehicle;
+}
+
+export function vehicleKind(v: unknown): VehicleKind {
+  if (v === undefined || v === null) return 'ambulance';
+  if (typeof v !== 'string' || !(VEHICLE_KINDS as readonly string[]).includes(v)) {
+    throw new ValidationError('Unknown vehicle kind');
+  }
+  return v as VehicleKind;
 }
 
 export function bookingStatus(v: unknown): BookingStatus {
