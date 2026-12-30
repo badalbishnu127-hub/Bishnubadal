@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // A student's own sets and marks.
+    match /data/users/{uid}/{id} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // Shared sets: only the server writes them.
+    match /library/{id} { allow read: if request.auth != null; }
+  }
+}

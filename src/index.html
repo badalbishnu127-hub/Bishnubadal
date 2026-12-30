@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Education guide</title>
+<meta name="claude:search" content="Education guide is an exam practice app for students. Pick a country, a level from Class 10 to PhD entrance and a subject, then practise 10 likely questions for this year with worked answers, look for the last 10 years of past papers and their solutions, or photograph a question to get it solved. Blue header with exercise-book style pages. Also known as a past paper finder, question bank or exam prep app.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Mukta:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--blue:light-dark(#1747c9,#1238a3);--bg:light-dark(#fff,#0e1430);--ink:light-dark(#131a35,#eef1ff);--dim:light-dark(#525b7d,#aab3d6);--line:light-dark(#cfdaf7,#2b3769);--soft:light-dark(#eaf0ff,#1a2450);--sun:#ffcf33;--red:light-dark(#c9264b,#ff8ba3);--link:light-dark(#1747c9,#a9beff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Mukta,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Baloo 2",Mukta,sans-serif;line-height:1.05;margin:0}
+.w{max-width:960px;margin:auto;padding-inline:18px}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit;border-radius:10px;min-height:46px}
+button{cursor:pointer;border:0;padding:8px 18px;font-weight:700}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.go{background:var(--sun);color:#131a35}.quiet{background:var(--soft);color:var(--ink)}
+button:disabled{opacity:.55;cursor:default}[hidden]{display:none!important}
+a{color:var(--link)}.dim{color:var(--dim);font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--blue);color:#fff;padding:26px 0 24px}
+h1{font-size:clamp(34px,7vw,50px)}
+header .brand{display:flex;align-items:center;gap:14px}header .brand svg{width:clamp(64px,16vw,88px);flex:none}header p{margin:10px 0 18px;max-width:52ch}header .bar{margin:16px 0 0}header #bm{margin:8px 0 0}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pick label{font-weight:600;font-size:15px}
+.pick select,.pick input{display:block;width:100%;margin-top:3px;background:#fff;color:#131a35;border:0;padding:8px 12px}
+nav{background:var(--soft);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+nav .w{display:flex;overflow-x:auto;gap:4px}
+nav a{flex:none;padding:13px 12px;text-decoration:none;color:var(--ink);font-weight:600;border-bottom:4px solid transparent}
+nav a[aria-current=page]{border-color:var(--red)}
+</style>
+<header><div class="w"><div class="brand"><svg viewBox="130 110 764 760" role="img" aria-label="EG logo"><path d="M330 292v92c0 44 364 44 364 0v-92z" fill="#e79f00"/><path d="M512 456C430 384 286 372 138 404V806c148-32 292-20 374 52z" fill="#fff"/><path d="M512 456c82-72 226-84 374-52V806c-148-32-292-20-374 52z" fill="#dfe8ff"/><path d="M512 456v402" stroke="#9db4f5" stroke-width="10"/><g fill="none" stroke="#1747c9" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(0 -32) skewY(5)" d="M400 510H254V716H400M254 613H372"/><path transform="translate(0 58) skewY(-5)" d="M768 540C734 500 634 500 626 610C620 716 700 736 768 700V622H708"/></g><path d="M512 128 846 262 512 396 178 262z" fill="#ffcf33"/><path d="M512 262 776 300V424" fill="none" stroke="#c9264b" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/><circle cx="776" cy="446" r="30" fill="#c9264b"/></svg><h1>Education guide</h1></div><p>Choose your country, level and subject. Then practise.</p>
+<div class="pick">
+<label>Country<select id="country"></select></label>
+<label>Level<select id="level"></select></label>
+<label>Subject<select id="subject"></select></label>
+<label id="otherbox" hidden>Your subject<input id="other" maxlength="80" placeholder="For example, Nursing"></label>
+<label id="yearbox" hidden>Year or semester<select id="year"></select><span id="yearnote"></span></label>
+<label>Answer language<select id="lang"><option>English</option><option>Nepali</option><option>Hindi</option><option>Bengali</option><option>Urdu</option><option>Arabic</option><option>Spanish</option><option>French</option><option>Portuguese</option><option>Indonesian</option><option>Chinese</option></select></label>
+</div><div class="bar"><button class="go" id="all">Prepare everything</button><button class="quiet" id="stop" hidden>Stop</button></div><p id="bm" role="status">Solved sets for the last 5 years and 10 likely questions, for this choice.</p></div></header>
+<nav aria-label="Sections"><div class="w"><a href="#model">This year’s 10</a><a href="#papers">Past papers</a><a href="#solve">Solve a question</a><a href="#saved">Saved</a></div></nav>
+<style>
+main{padding-block:26px 70px}main h2{font-size:30px;margin-bottom:6px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.msg{background:var(--soft);padding:12px 16px;border-radius:10px;margin:12px 0}
+.q{position:relative;padding:18px 0 18px 46px;border-bottom:1px solid var(--line)}
+.q::before{content:"";position:absolute;left:34px;top:0;bottom:0;border-left:2px solid var(--red);opacity:.55}
+.n{position:absolute;left:0;width:28px;text-align:right;font:700 21px/1.4 "Baloo 2",sans-serif}
+.q p{margin:4px 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:700;padding:9px 0;color:var(--link)}
+.why{font-size:15px;border-left:0;color:var(--red);margin:-2px 0 6px}.steps{margin:0;padding-left:22px}.steps li{margin:5px 0;overflow-wrap:anywhere}
+.ans{background:var(--soft);padding:9px 14px;border-radius:8px;font-weight:700}
+.q .bar{margin:10px 0 0}.on{background:var(--blue);color:#fff}
+.yr.c3{grid-template-columns:52px minmax(0,1fr) minmax(0,1fr)}.yr.c3 .bar{margin:6px 0 0}.yr button{padding:6px 12px}.yr .q{padding-left:0}.yr .q::before,.yr .n{display:none}.full{grid-column:1/-1}
+.yr{display:grid;grid-template-columns:74px 1fr;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.yr b{font:700 21px/1.3 "Baloo 2",sans-serif}.yr a{display:block;padding:5px 0;overflow-wrap:anywhere}
+textarea,input[type=file],.fld select{display:block;width:100%;background:var(--bg);border:2px solid var(--line);padding:10px 12px}
+textarea{min-height:130px}.fld{display:block;font-weight:600;margin:12px 0}
+</style>
+<main class="w">
+<section id="s-model"><h2 id="mt"></h2><div class="dim" id="ms"></div><div class="bar"><button class="go" id="make"></button></div><div class="msg" id="mm" role="status" hidden></div><div id="qs"></div></section>
+<section id="s-papers" hidden><h2>Last 10 years</h2><div class="dim" id="pt"></div><div id="off"></div><div class="bar"><button class="go" id="find">Find papers online</button></div><div class="msg" id="pm" role="status" hidden></div><div id="years"></div></section>
+<section id="s-solve" hidden><h2>Solve a question</h2><div class="dim">Type a question from any past paper, or add a photo of it.</div><label class="fld">Past paper year<select id="syear"></select></label><label class="fld">Question<textarea id="qtext" maxlength="6000"></textarea></label><label class="fld" id="photobox">Photo<input type="file" id="photo" accept="image/*"></label><button class="go" id="solve">Get the answer</button><div class="msg" id="sm" role="status" hidden></div><div id="sol"></div></section>
+<section id="s-saved" hidden><h2>Saved sets</h2><div class="dim" id="where"></div><p class="dim">Sets you make also go into a shared library, without your marks or photos, so other students with the same choice can open them.</p><div id="list"></div></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const el=(t,c,x,...k)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;e.append(...k);return e};
+const btn=(c,x,f)=>{const b=el('button',c,x);b.type='button';b.onclick=f;return b};
+const say=(i,t)=>{$(i).hidden=!t;$(i).textContent=t||''};
+const names=new Intl.DisplayNames(['en'],{type:'region'});
+const codes='AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI KH CM CA CV CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HK HU IS IN ID IR IQ IE IL IT JM JP JO KZ KE KI KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG KP MK NO OM PK PW PS PA PG PY PE PH PL PT QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA KR SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VA VE VN YE ZM ZW'.split(' ');
+const school=['Mathematics','Science','English','Social Studies','Computer Science','Accountancy','Economics','Nepali'];
+const plus=['Physics','Chemistry','Biology','Mathematics','English','Computer Science','Accountancy','Economics','Business Studies'];
+const uni=['Computer Science / IT','Engineering','Architecture','Medicine and Health','Management / Business','Education','Law','Physics','Chemistry','Biology','Mathematics','Statistics','Economics','Sociology','English Literature','Agriculture'];
+const phd=['Research Methodology','Research Aptitude and Reasoning','Statistics for Research',...uni];
+const levels={'Class 10':school,'Class 11':plus,'Class 12':plus,'Bachelor':uni,'Master':uni,'MPhil':phd,'PhD entrance':phd};
+// Usual length of a general bachelor's degree, by country: [shortest, longest].
+const usual={};for(const[a,b,l]of[
+[3,3,'DZ AT HR CZ DK EE FI FR DE HU IS IL IT LI LU ME MA MU NO PL PT RO SK SI SE CH TN'],
+[3,4,'AL AU BD BB BJ BE BA BF BI CM CA TD CF CG CD CI DJ GA GN IN IE JM LV MG MK ML MT MD MY NL NZ NE RW SN SG ZA LK TZ TG TT UG GB ZW'],
+[4,4,'AF AM AZ BH BT BW BN BG BY CN CY EG SV ER SZ ET GE GH GR GY HK ID IR IQ JP JO KZ KE KP KR KW KG KH LB LS LR LY LT MO MM MN MV MZ NA NP OM PK PA PG PH PS QA RU SA RS SO ES SR SY TW TJ TH TM TR UA AE US UZ VN YE ZM'],
+[4,5,'AO CL CO CU EC GT MX NG PY SD UY'],[4,6,'AR BR'],[5,5,'BO PE VE']])for(const c of l.split(' '))usual[c]=[a,b];
+const subj=()=>$('subject').value==='other'?$('other').value:$('subject').value;
+const span=()=>{const l=$('level').value,c=$('country').value,s=subj(),n=names.of(c);if(l==='Master')return[2,'Usually 1 to 2 years'];if(l!=='Bachelor')return null;
+ if(/mbbs|medicine|dental|bds|veterinar/i.test(s))return[c==='NP'?5:6,'Medical degrees take 5 to 6 years; nursing is shorter'];
+ if(/archit|b\.?arch|\blaw\b|llb/i.test(s))return[5,'This subject often takes 5 years'];
+ const u=usual[c];if(!u)return[5,'Length in '+n+' is not confirmed, so 5 years are shown'];
+ if(/engineer/i.test(s)&&u[1]<4)return[4,'Engineering in '+n+': 3 to 4 years'];
+ return[u[1],n+': '+(u[0]===u[1]?u[0]:u[0]+' to '+u[1])+' years']};
+const nth=n=>n+(['','st','nd','rd'][n]||'th');
+const yrs=v=>{const z=span();$('yearbox').hidden=!z;$('yearnote').textContent=z?z[1]:'';$('year').replaceChildren(new Option('All years',''));if(z)for(const[t,n,w]of[['Year',z[0],'year'],['Semester',z[0]*2,'semester']]){const g=document.createElement('optgroup');g.label=t;for(let i=1;i<=n;i++)g.append(new Option(nth(i)+' '+w));$('year').append(g)}$('year').value=v||'';if($('year').selectedIndex<0)$('year').selectedIndex=0};
+const lv=p=>p.l+(p.y?', '+p.y:'');
+const sites={
+NP:[['National Examinations Board (NEB)','https://neb.gov.np'],['Curriculum Development Centre: model questions','https://moecdc.gov.np']],
+IN:[['CBSE: question papers','https://www.cbse.gov.in'],['CBSE Academic: sample papers and marking schemes','https://cbseacademic.nic.in'],['UGC NET: research and PhD level','https://ugcnet.nta.ac.in']],
+GB:[['AQA: past papers and mark schemes','https://www.aqa.org.uk/pastpapers'],['Pearson: how students get past papers','https://support.pearson.com/uk/articles/en_US/Knowledge/Students-Access-To-Past-Exam-Papers']],
+AU:[['NSW: HSC exam papers','https://www.nsw.gov.au/education-and-training/nesa/curriculum/hsc-exam-resources']]};
+const Q=(topic,marks,question,steps,answer)=>({topic,marks,question,steps,answer});
+const starter=[
+{
+"topic": "Sets",
+"marks": 6,
+"why": "In all 12 papers read from 2080, 2081 and 2082 (6 marks)",
+"question": "In a survey of 200 people, 120 drink tea, 90 drink coffee and 30 drink neither.\n(a) Write the cardinality notation for people who drink both. [1]\n(b) Show the information in a Venn diagram. [1]\n(c) How many people drink exactly one of the two? [3]\n(d) Find the ratio of people who drink only tea to those who drink only coffee. [1]",
+"steps": [
+"(a) n(T ∩ C).",
+"(b) Draw two overlapping circles T and C in a rectangle: only T = 80, both = 40, only C = 50, outside = 30.",
+"(c) n(T ∪ C) = 200 − 30 = 170. Both = 120 + 90 − 170 = 40. Only tea = 80 and only coffee = 50, so exactly one = 130.",
+"(d) 80 : 50 = 8 : 5."
+],
+"answer": "Both 40, exactly one 130, ratio 8 : 5"
+},
+{
+"topic": "Compound interest",
+"marks": 5,
+"why": "In all 12 papers read from 2080, 2081 and 2082 (5 marks). Comparing two ways of compounding is the usual last part",
+"question": "Sita deposits Rs 80,000 in a bank for 2 years at 10% per year.\n(a) Write the formula for half-yearly compound interest. [1]\n(b) Find the yearly compound interest for 2 years. [2]\n(c) How much more does she get if interest is compounded half-yearly? [2]",
+"steps": [
+"(a) C.I. = P[(1 + R/200)^(2T) − 1].",
+"(b) 80,000 × (1.1² − 1) = 80,000 × 0.21 = 16,800.",
+"(c) 80,000 × (1.05⁴ − 1) = 80,000 × 0.21550625 = 17,240.50.",
+"Difference = 17,240.50 − 16,800 = 440.50."
+],
+"answer": "Yearly Rs 16,800. Half-yearly gives Rs 440.50 more"
+},
+{
+"topic": "Population growth",
+"marks": 4,
+"why": "Growth or depreciation is in all 12 papers read: population in 7, depreciation in 5. Practise both",
+"question": "The population of a town is 40,000 and grows by 5% every year.\n(a) Write the formula for the population after T years. [1]\n(b) Find the population after 2 years. [1]\n(c) If 900 people leave at the end of the first year, what will the population be at the end of the second year? [2]",
+"steps": [
+"(a) P_T = P(1 + R/100)^T.",
+"(b) 40,000 × 1.05² = 44,100.",
+"(c) After 1 year: 40,000 × 1.05 = 42,000. After 900 leave: 41,100.",
+"After the second year: 41,100 × 1.05 = 43,155."
+],
+"answer": "44,100, then 43,155 if 900 leave"
+},
+{
+"topic": "Money exchange",
+"marks": 4,
+"why": "In all 12 papers read from 2080, 2081 and 2082. Devaluation is a common part",
+"question": "A bank buys 1 US dollar at Rs 132 and sells it at Rs 133 (example rates).\n(a) Which rate is used when you buy dollars from the bank? [1]\n(b) How many dollars can you buy with Rs 3,99,000? [1]\n(c) Nepali currency is then devalued by 5%. If you sell all the dollars back to the bank, what is your gain or loss? [2]",
+"steps": [
+"(a) The bank’s selling rate, Rs 133.",
+"(b) 3,99,000 ÷ 133 = 3,000 dollars.",
+"(c) New buying rate = 132 × 1.05 = Rs 138.60.",
+"Amount received = 3,000 × 138.60 = 4,15,800.",
+"Gain = 4,15,800 − 3,99,000 = 16,800."
+],
+"answer": "3,000 dollars, gain Rs 16,800"
+},
+{
+"topic": "Square-based pyramid",
+"marks": 5,
+"why": "In all 12 papers read from 2080, 2081 and 2082",
+"question": "A square-based pyramid has a base side of 10 cm and a vertical height of 12 cm.\n(a) Write the formula for its volume. [1]\n(b) Find the volume. [2]\n(c) Find the total surface area. [2]",
+"steps": [
+"(a) V = ⅓ × a² × h.",
+"(b) ⅓ × 100 × 12 = 400 cm³.",
+"(c) Slant height = √(12² + 5²) = 13 cm.",
+"Total surface area = a² + 2al = 100 + 2 × 10 × 13 = 360 cm²."
+],
+"answer": "Volume 400 cm³, surface area 360 cm²"
+},
+{
+"topic": "Combined solid",
+"marks": 6,
+"why": "Two solids joined together are in all 12 papers read: cone, cylinder and hemisphere in different pairs",
+"question": "A toy is a cone fixed on a hemisphere of the same radius, 7 cm. The total height of the toy is 31 cm. (π = 22/7)\n(a) Write the relation between the radius, height and slant height of a cone. [1]\n(b) Find the total surface area of the toy. [3]\n(c) Which part has the greater volume, and by how much? [2]",
+"steps": [
+"(a) l² = h² + r².",
+"(b) Height of the cone = 31 − 7 = 24 cm. l = √(576 + 49) = 25 cm.",
+"Cone πrl = 22/7 × 7 × 25 = 550 cm². Hemisphere 2πr² = 2 × 22/7 × 49 = 308 cm². Total = 858 cm².",
+"(c) Cone = ⅓ × 22/7 × 49 × 24 = 1,232 cm³. Hemisphere = ⅔ × 22/7 × 343 = 718.67 cm³.",
+"Difference = 513.33 cm³."
+],
+"answer": "858 cm². The cone is greater by about 513.33 cm³"
+},
+{
+"topic": "Quadratic equation",
+"marks": 5,
+"why": "In all 11 full papers read from 2080, 2081 and 2082: ages, two-digit numbers or a rectangle",
+"question": "The sum of the present ages of two brothers is 22 years and the product of their ages is 112.\n(a) Write the standard form of a quadratic equation. [1]\n(b) Find their present ages. [2]\n(c) After how many years will the product of their ages be 160? [2]",
+"steps": [
+"(a) ax² + bx + c = 0, where a ≠ 0.",
+"(b) x(22 − x) = 112, so x² − 22x + 112 = 0.",
+"(x − 8)(x − 14) = 0, so the ages are 8 and 14.",
+"(c) (8 + y)(14 + y) = 160, so y² + 22y − 48 = 0.",
+"(y + 24)(y − 2) = 0. Time cannot be negative, so y = 2."
+],
+"answer": "8 and 14 years. After 2 years"
+},
+{
+"topic": "Height and distance",
+"marks": 4,
+"why": "In all 11 full papers read from 2080, 2081 and 2082",
+"question": "A girl 1.5 m tall stands 30 m from a tower on level ground. She sees its top at an angle of elevation of 45°. (√3 = 1.732)\n(a) What is an angle of elevation? [1]\n(b) Draw a figure for the information. [1]\n(c) Find the height of the tower. [1]\n(d) How far back must she move for the angle to become 30°? [1]",
+"steps": [
+"(a) The angle between the horizontal line from the eye and the line of sight when looking up.",
+"(b) Draw a right triangle from her eye level: base 30 m, angle 45°, with 1.5 m below it to the ground.",
+"(c) Height above her eyes = 30 × tan 45° = 30 m. Tower = 30 + 1.5 = 31.5 m.",
+"(d) Distance for 30° = 30 ÷ tan 30° = 30√3 = 51.96 m. She moves back 51.96 − 30 = 21.96 m."
+],
+"answer": "Tower 31.5 m. She moves back about 21.96 m"
+},
+{
+"topic": "Statistics",
+"marks": 6,
+"why": "In all 11 full papers read from 2080, 2081 and 2082 (usually 6 marks)",
+"question": "Marks of 40 students: 0–10: 5 students, 10–20: 7, 20–30: 10, 30–40: 12, 40–50: 6.\n(a) Write the modal class. [1]\n(b) Find the median. [2]\n(c) Find the mean. [2]\n(d) Find the mode. [1]",
+"steps": [
+"(a) 30–40, because it has the highest frequency.",
+"(b) N/2 = 20. Running totals are 5, 12, 22, so the median class is 20–30. Median = 20 + (20 − 12)/10 × 10 = 28.",
+"(c) Σfm = 25 + 105 + 250 + 420 + 270 = 1,070. Mean = 1,070 ÷ 40 = 26.75.",
+"(d) Mode = 30 + (12 − 10)/(24 − 10 − 6) × 10 = 32.5."
+],
+"answer": "Median 28, mean 26.75, mode 32.5"
+},
+{
+"topic": "Probability",
+"marks": 5,
+"why": "In all 11 full papers read from 2080, 2081 and 2082. A tree diagram is the usual part (b)",
+"question": "A bag has 4 red and 3 blue balls of the same size. Two balls are drawn one after another without replacement.\n(a) Write the multiplication law for two independent events. [1]\n(b) Show the outcomes in a tree diagram with probabilities. [2]\n(c) Find the probability that both balls are red. [1]\n(d) How much greater would this probability be with replacement? [1]",
+"steps": [
+"(a) P(A ∩ B) = P(A) × P(B).",
+"(b) First draw: red 4/7, blue 3/7. After red: red 3/6, blue 3/6. After blue: red 4/6, blue 2/6.",
+"(c) 4/7 × 3/6 = 2/7.",
+"(d) With replacement: 4/7 × 4/7 = 16/49. Difference = 16/49 − 14/49 = 2/49."
+],
+"answer": "Both red 2/7. With replacement it is 2/49 greater"
+}
+];
+const NPM='NP|Class 10|mathematics';
+// Solved SEE papers, one page per province, on hamronotes.com (not an official site).
+const known=p=>pkey(p)!==NPM?[]:Object.entries({2082:'koshi madhesh bagmati gandaki lumbini karnali sudurpashchim',2081:'koshi madhesh bagmati gandaki lumbini karnali sudurpashchim',2080:'koshi bagmati gandaki lumbini karnali'}).flatMap(([y,l])=>l.split(' ').map(v=>({year:+y,title:v[0].toUpperCase()+v.slice(1),both:true,url:'https://hamronotes.com/class-10/see/compulsory-mathematics/question-banks/compulsory-mathematics-question-paper-'+y+'-'+v})));
+let store={sets:{},papers:{}},db=null,uid=null,sample=null,lim={},ctl=null,busy=false,cloud=false;
+const LS='education-guide-1';
+try{store=Object.assign(store,JSON.parse(localStorage.getItem(LS)||'{}'))}catch(e){}
+const keep=()=>{try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}};
+for(const[c,n]of codes.map(c=>[c,names.of(c)]).sort((a,b)=>a[1].localeCompare(b[1])))$('country').append(new Option(n,c));
+for(const l in levels)$('level').append(new Option(l));
+const subs=v=>{$('subject').replaceChildren(...levels[$('level').value].map(s=>new Option(s)),new Option('Other subject…','other'));if(v)$('subject').value=v;if($('subject').selectedIndex<0)$('subject').selectedIndex=0};
+const setPick=p=>{$('country').value=p.c;$('level').value=p.l;subs();if([...$('subject').options].some(o=>o.value===p.s))$('subject').value=p.s;else{$('subject').value='other';$('other').value=p.s}yrs(p.y);$('lang').value=p.g};
+const pick=()=>({c:$('country').value,l:$('level').value,y:$('year').value,s:$('subject').value==='other'?$('other').value.trim():$('subject').value,g:$('lang').value});
+const key=p=>[p.c,p.l,p.s.toLowerCase(),p.g,...(p.y?[p.y]:[])].join('|');
+const where=p=>names.of(p.c)+', '+lv(p)+', '+(p.s||'subject');
+const current=(p=pick())=>{const k=key(p);const z=store.sets[k];if(z&&(z.made||k!=='NP|Class 10|mathematics|English'))return z;if(k==='NP|Class 10|mathematics|English')return{...p,qs:starter,marks:{},ready:true,made:'papers-2080-2082',years:[2080,2081,2082]};return null};
+const docId=k=>{let h=5381;for(const c of k)h=(h*33^c.codePointAt(0))>>>0;return's'+h.toString(36)+k.length};
+let wq=Promise.resolve();
+const save=(k,s)=>{if(s.lib)s={...s,lib:false};store.sets[k]=s;keep();if(cloud)wq=wq.then(()=>db.collection('data/users/'+uid).doc(docId(k)).set({key:k,...JSON.parse(JSON.stringify(s))})).catch(()=>{cloud=false;drawSaved()})};
+// Shared library: sets anyone makes, without marks, so the next student sees them at once.
+const share=(k,p,v)=>{if(db)db.collection('library').doc(docId(k)).set({key:k,pk:pkey(p),...JSON.parse(JSON.stringify(v))}).catch(()=>{})};
+const seen={};
+const pull=async()=>{const p=pick(),pk=pkey(p);if(!db||!p.s||seen[pk])return;seen[pk]=1;
+ try{const r=await db.collection('library').where('pk','==',pk).get();let n=0;
+  for(const d of r.docs){const v=JSON.parse(JSON.stringify(d.data())),k=String(v.key||'');
+   if(k==='papers|'+pk){if(!store.papers[pk]){store.papers[pk]=okPapers(v.list,years(p));n++}}
+   else if(!store.sets[k]&&(v.kind==='yr'||!v.kind)&&(k.startsWith('yr|'+pk+'|')||k.startsWith([p.c,p.l,p.s.toLowerCase()].join('|')+'|'))){const qs=clean(v.qs);if(qs.length){store.sets[k]={c:p.c,l:p.l,y:p.y,s:p.s,g:String(v.g||'English'),qs,marks:{},lib:true,made:+v.made||1,years:nums(v.years),...(v.kind?{kind:'yr',year:+v.year,src:okSrc(v.src)}:{})};n++}}}
+  if(n){keep();drawModel(true);drawPapers()}}catch(e){delete seen[pk]}};
+const nums=a=>(Array.isArray(a)?a:[]).map(Number).filter(Number.isFinite);
+const okSrc=a=>(Array.isArray(a)?a:[]).filter(x=>x&&safe(x.url)).slice(0,4).map(x=>({title:String(x.title||x.url),url:x.url}));
+const okPapers=(v,ys)=>(Array.isArray(v)?v:[]).filter(x=>x&&safe(x.url)&&ys.includes(+x.year)).map(x=>({year:+x.year,title:String(x.title||x.url),url:x.url,official:x.official===true,kind:x.kind==='solution'?'solution':'paper'}));
+const card=(q,i,s,k)=>{
+ const a=el('article','q');a.append(el('span','n',i+1),el('div','dim',q.topic+(q.marks?' · '+q.marks+' marks':'')),el('p','',q.question));if(q.why&&s)a.append(el('div','why',q.why));
+ const d=el('details','',null,el('summary','','Show answer'),el('ol','steps',null,...q.steps.map(x=>el('li','',x))),el('p','ans',q.answer));a.append(d);
+ if(s){const r=el('div','bar');for(const[v,t]of[['yes','I got it'],['no','Practise again']]){const b=btn(s.marks[i]===v?'on':'quiet',t,()=>{const n={...s,marks:{...s.marks,[i]:v},ready:false,at:Date.now()};save(k,n);const y=card(q,i,n,k);y.querySelector('details').open=d.open;a.replaceWith(y);s=n;drawModel(true)});b.setAttribute('aria-pressed',s.marks[i]===v);r.append(b)}a.append(r)}
+ return a};
+let shown='';
+const drawModel=light=>{
+ const p=pick(),k=key(p),s=current();$('mt').textContent=(p.s||'Choose a subject')+', '+lv(p)+': 10 likely questions for '+(years(p)[0]+1);
+ const got=s?Object.values(s.marks).filter(x=>x==='yes').length:0;
+ $('ms').textContent=s?`${names.of(p.c)}. ${got} of ${s.qs.length} done. ${s.years&&s.years.length?'Based on papers from '+s.years.join(', ')+'.':'No past papers were read for this set.'} This is a guess from past patterns, not the real exam paper.`:`${names.of(p.c)}. No questions for this choice yet.`;
+ $('make').textContent=busy?'Writing questions…':s?'Make 10 new questions':'Read past papers and make 10 questions';$('make').disabled=busy||!p.s;$('stop').hidden=!busy;$('all').disabled=busy||!p.s;
+ const sig=k+(s?s.made||'starter':'');
+ if(!light||sig!==shown){shown=sig;$('qs').replaceChildren(...(s?s.qs.map((q,i)=>{const c=card(q,i,s,k);return c}):[]))}
+ else if(s){[...$('qs').children].forEach((n,i)=>{const o=n.querySelector('details').open,c=card(s.qs[i],i,s,k);c.querySelector('details').open=o;n.replaceWith(c)})}
+};
+const years=p=>{const y=new Date().getFullYear()+(p.c==='NP'?56:0);return Array.from({length:10},(_,i)=>y-i)};
+const pkey=p=>[p.c,p.l,p.s.toLowerCase(),...(p.y?[p.y]:[])].join('|');
+const safe=u=>{try{return new URL(u).protocol==='https:'}catch(e){return false}};
+const link=(t,u)=>{const a=el('a','',t);a.href=u;a.target='_blank';a.rel='noopener';return a};
+const drawPapers=()=>{
+ const p=pick(),r=store.papers[pkey(p)]||[],o=sites[p.c]||[];$('pt').textContent=where(p)+(p.c==='NP'?' (years in BS)':'');
+ $('off').replaceChildren(...(o.length?[el('p','','Official websites'),...o.map(([t,u])=>el('div','',null,link(t,u)))]:[]));
+ $('find').disabled=busy||!p.s;
+ const all=[...known(p),...r];
+ $('years').replaceChildren(el('div','yr c3',null,el('strong','','Year'),el('strong','','Question paper'),el('strong','','Solution')),...years(p).map(y=>{
+  const f=all.filter(x=>+x.year===y),q=el('div'),a=el('div'),mine=store.sets[solKey(p,y)];
+  const pa=f.filter(x=>x.both||x.kind!=='solution'),so=f.filter(x=>x.both||x.kind==='solution');
+  const put=(b,l,t)=>l.length?l.forEach(x=>b.append(link(x.title+(x.official?' (official)':''),x.url))):b.append(el('div','dim',r.length?t:'Not searched yet'));
+  put(q,pa,'No link found');put(a,so,'No link found');
+  const yk=store.sets[yrKey(p,y)];a.append(el('div','bar',null,...[yk?null:btn('go','Make solutions',()=>run('pm','Finding the '+y+' paper and writing solutions. This can take a few minutes.',()=>genYear(p,y))),btn('quiet','Use my photo',()=>{$('syear').value=y;location.hash='solve';scrollTo(0,0)})].filter(Boolean)));
+  const row=el('div','yr c3',null,el('b','',y),q,a);
+  a.querySelectorAll('button').forEach(b=>b.disabled=busy);
+  if(yk)row.append(el('details','full',null,el('summary','',y+': '+yk.qs.length+' questions with solutions'),el('p','dim','Rewritten in our own words from what a web search found about this paper. The wording and numbers differ from the real paper.'),...okSrc(yk.src).map(x=>el('div','',null,link(x.title,x.url))),...yk.qs.map((x,i)=>card(x,i))));
+  if(mine)row.append(el('details','full',null,el('summary','',mine.qs.length+' solved by you'),...mine.qs.map((x,i)=>card(x,i))));
+  return row}));
+};
+const yrKey=(p,y)=>['yr',pkey(p),p.g,y].join('|');
+const solKey=(p,y)=>'sol|'+pkey(p)+'|'+y;
+const drawSaved=()=>{
+ $('where').textContent=cloud?'Saved to your account, so they open on your other devices too.':'Saved on this device only.';
+ const a=Object.entries(store.sets).filter(x=>!x[1].kind&&!x[1].lib).sort((x,y)=>(y[1].at||0)-(x[1].at||0));
+ $('list').replaceChildren(...(a.length?a.map(([k,s])=>el('div','yr',null,el('b','',Object.values(s.marks).filter(x=>x==='yes').length+'/'+s.qs.length),el('div','',null,el('div','',where(s)),btn('quiet','Open',()=>{setPick(s);sync();location.hash='model'})))):[el('p','','Nothing saved yet. Mark a question or make a new set, and it appears here.')]));
+};
+const drawYears=()=>{const v=$('syear').value;$('syear').replaceChildren(new Option('Not from a past paper',''),...years(pick()).map(y=>new Option(y)));$('syear').value=v;if($('syear').selectedIndex<0)$('syear').selectedIndex=0};
+const draw=()=>{drawYears();drawModel();drawPapers();drawSaved()};
+const sync=()=>{$('otherbox').hidden=$('subject').value!=='other';store.pick=pick();keep();say('mm');say('pm');draw();pull()};
+const route=()=>{const v=['papers','solve','saved'].includes(location.hash.slice(1))?location.hash.slice(1):'model';for(const x of['model','papers','solve','saved'])$('s-'+x).hidden=x!==v;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))};
+const why=e=>e&&e.code==='rate_limited'?'Too many requests right now. Try again in a few minutes.':e&&e.code==='not_granted'?'Permission is needed to write answers. Try again and allow it.':'That did not work. Please try again.';
+const need=async i=>{if(!sample)sample=await ready;if(!sample)say(i,'This needs you to be signed in to Claude. Open the page in the Claude app and sign in.');return sample};
+const clean=a=>(Array.isArray(a)?a:a&&a.questions||[]).filter(q=>q&&q.question&&q.answer).slice(0,10).map(q=>({topic:String(q.topic||'Question'),marks:Number(q.marks)||0,question:String(q.question),steps:(Array.isArray(q.steps)?q.steps:[q.steps||'']).filter(Boolean).map(String),answer:String(q.answer),...(q.why?{why:String(q.why)}:{})}));
+const run=async(i,t,f)=>{if(busy)return;busy=true;ctl=new AbortController();say(i,t);drawModel(true);drawPapers();
+ try{if(await need(i))say(i,await f()||(i==='bm'?'Done.':''))}
+ catch(e){say(i,ctl.signal.aborted?'Stopped. Finished parts are saved.':why(e))}
+ finally{busy=false;drawModel(true);drawPapers();drawSaved()}};
+const genModel=async p=>{const k=key(p);
+  const old=current(p);
+  const ys=years(p),web=(await sample.limits()).webSearch;
+  const v=await sample.json(`You set practice exams. Student: country ${names.of(p.c)}, level ${lv(p)}, subject ${p.s}.
+${web?`First search the web for this exam's past papers, solved papers and topic analyses from ${ys[9]} to ${ys[0]}${p.c==='NP'?' (Bikram Sambat years)':''}, and for the current syllabus or marks grid. Work out which topics and question types repeat most.`:'You cannot search here, so use the current syllabus as you know it, and return "years" as [].'}
+Then write 10 original questions that fit the pattern for the ${ys[0]+1} exam, on the 10 most repeated topics, with sub-parts and marks in the exam's current style. Do not copy real questions. ${p.y?'Use only topics normally taught in that '+(p.y.includes('sem')?'semester':'year')+' of the degree. ':''}For PhD entrance or MPhil, use the style of research entrance tests. Every question must be complete without a picture. Solve each one and check the arithmetic.
+"why": one short sentence on why the topic is likely. Name only years whose papers you really found in the search; if you found none, say it is a main syllabus topic. Never invent a year or a count, and never say a question will surely come.
+"years": only the years whose papers or analyses you really found.
+Write topic, why, question, steps and answer in ${p.g}${/^english|nepali$/i.test(p.s)&&p.s!==p.g?` (but keep language-exam text in ${p.s})`:''}. Plain text only, no LaTeX or markdown; use symbols like √ ² ×.${old?' Avoid repeating these: '+old.qs.map(q=>q.question.slice(0,90)).join(' | '):''}
+Return only JSON: {"years":[number],"questions":[10 of {"topic":string,"marks":number,"why":string,"question":string,"steps":[string],"answer":string}]}`,{modelTier:'complex',cache:false,signal:ctl.signal,...(web?{webSearch:true}:{})});
+  const qs=clean(v);if(!qs.length)throw 0;
+  const t=Date.now(),n={...p,qs,marks:{},at:t,made:t,years:web?nums(v.years).filter(y=>ys.includes(y)).sort():[]};save(k,n);share(k,p,n);return qs.length<10?`Only ${qs.length} questions came back complete.`:''
+};
+const findPapers=async p=>{const ys=years(p);
+  if(!(await sample.limits()).webSearch)return'Web search is not available here. Use the official websites instead.';
+  const v=await sample.json(`Search the web for past exam question papers: country ${names.of(p.c)}, level ${lv(p)}, subject ${p.s}, exam years ${ys[9]} to ${ys[0]}${p.c==='NP'?' in Bikram Sambat (BS)':''}. Also look for solved papers, answer keys and marking schemes for the same years. Prefer the exam board, ministry or university's own site; then pages that openly list papers. Include only https URLs that appeared in your search results; never guess a URL. At most 2 papers and 2 solutions per year. One page covering several years may be listed under each of those years. Return only a JSON array: {"year":number,"title":string,"url":string,"official":boolean,"kind":"paper" or "solution"}. Return [] if nothing is found.`,{webSearch:true,cache:false,signal:ctl.signal});
+  const r=okPapers(v,ys);if(r.length){store.papers[pkey(p)]=r;keep();share('papers|'+pkey(p),p,{list:r})}
+  return r.length?'Links come from a web search, so check that the year and subject match.':'No papers found for this choice. Try another subject name.'};
+const genYear=async(p,y)=>{
+  if(!(await sample.limits()).webSearch)return'Web search is not available here. Use your own photo of the paper instead.';
+  const v=await sample.json(`Search the web for the ${y}${p.c==='NP'?' (Bikram Sambat)':''} exam paper: country ${names.of(p.c)}, level ${lv(p)}, subject ${p.s}. Look for the paper itself, solved versions and question analyses. If you find nothing that shows what THAT year's paper asked, return {"sources":[],"questions":[]}. Never fill the gap from memory or from another year.
+If you find it, write up to 10 questions that test the same things as that paper's questions, in the same order, rewritten in your own words with different numbers or examples. Do not copy the paper's wording. Give each a complete worked solution and check the arithmetic. Every question must be complete without a picture. Write in ${p.g}. Plain text only, no LaTeX or markdown.
+Return only JSON: {"sources":[up to 4 of {"title":string,"url":string} taken from the search results],"questions":[{"topic":string,"marks":number,"question":string,"steps":[string],"answer":string}]}`,{modelTier:'complex',webSearch:true,cache:false,signal:ctl.signal});
+  const qs=clean(v),src=okSrc(v&&v.sources);if(!qs.length||!src.length)return'The '+y+' paper was not found online. If you have it, use your own photo.';
+  const t=Date.now(),k=yrKey(p,y),n={...p,kind:'yr',year:y,qs,src,marks:{},at:t,made:t};save(k,n);share(k,p,n);return y+' solutions are ready below.'};
+$('make').onclick=()=>{const p=pick();run('mm','Reading what past papers asked, then writing 10 questions. This can take a few minutes.',()=>genModel(p))};
+$('find').onclick=()=>{const p=pick();run('pm','Searching for papers from the last 10 years. This can take a minute.',()=>findPapers(p))};
+$('all').onclick=()=>{const p=pick(),ys=years(p).slice(0,5);run('bm','Starting…',async()=>{
+  const miss=[];const step=t=>{say('bm',t+' You can read finished parts while this runs.');drawModel(true);drawPapers()};
+  if(!current(p)){step('Step 1 of 7: writing 10 likely questions.');await genModel(p)}
+  if(!store.papers[pkey(p)]){step('Step 2 of 7: finding paper links.');await findPapers(p)}
+  for(const[i,y]of ys.entries())if(!store.sets[yrKey(p,y)]){step(`Step ${i+3} of 7: solving ${y}.`);await genYear(p,y);if(!store.sets[yrKey(p,y)])miss.push(y)}
+  return'Ready for '+where(p)+'.'+(miss.length?' Papers not found online: '+miss.join(', ')+'.':'')+' See This year’s 10 and Past papers.'})};
+$('stop').onclick=()=>ctl&&ctl.abort();
+const shrink=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),m=new Image;m.onload=()=>{const z=Math.min(1,1600/Math.max(m.width,m.height)),c=el('canvas');c.width=m.width*z;c.height=m.height*z;c.getContext('2d').drawImage(m,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(),'image/jpeg',.85)};m.onerror=no;m.src=u});
+$('solve').onclick=async()=>{
+ const p=pick(),t=$('qtext').value.trim(),f=$('photo').files[0];if(!t&&!f){say('sm','Type a question or add a photo first.');return}
+ $('solve').disabled=true;$('sol').replaceChildren();say('sm','Working it out…');
+ try{if(!await need('sm'))return;
+  const o={modelTier:'complex'};if(f){if(!(await sample.limits()).images){say('sm','Photos do not work here. Please type the question.');return}o.images=[await shrink(f)]}
+  const v=await sample.json(`Solve this exam question for a student (${where(p)}). Answer in ${p.g}, step by step, at that level. Check your work. Plain text, no LaTeX or markdown. If the photo or text is unclear or incomplete, say so in "answer" and do not guess. ${t?'Question: '+t:'The question is in the photo. Answer every question you can read, up to 10.'}
+Return only a JSON array of {"topic":string,"marks":number or 0,"question":string,"steps":[string],"answer":string}`,o);
+  const q=clean(v);if(!q.length)throw 0;const y=$('syear').value;if(y){const k=solKey(p,y),o=store.sets[k];save(k,{...p,kind:'sol',year:+y,at:Date.now(),marks:{},qs:[...(o?o.qs:[]),...q]});drawPapers()}
+  say('sm',(y?'Saved in the Solution column for '+y+'. ':'')+'Check important answers with your teacher or textbook.');
+  $('sol').replaceChildren(...q.map((x,i)=>{const c=card(x,i);c.querySelector('details').open=true;return c}));
+ }catch(e){say('sm',why(e))}finally{$('solve').disabled=false}
+};
+$('level').onchange=()=>{const y=$('year').value;subs($('subject').value);yrs(y);sync()};
+for(const i of['year','lang'])$(i).onchange=sync;for(const i of['country','subject','other'])$(i).onchange=()=>{yrs($('year').value);sync()};
+addEventListener('hashchange',route);
+const use=n=>window.claude&&claude.use?claude.use(n).catch(()=>null):Promise.resolve(null);
+const ready=use('sample');ready.then(s=>sample=s);
+const start=d=>{setPick(d.pick||store.pick||{c:'NP',l:'Class 10',s:'Mathematics',g:'English'});if(d.t)$('qtext').value=d.t;$('otherbox').hidden=$('subject').value!=='other';draw();route();
+ (async()=>{const[u,x]=await Promise.all([use('user'),use('db')]);if(!u||!x)return;try{uid=await u.id();if(!uid)return;db=x;const s=await db.collection('data/users/'+uid).get();
+  for(const y of s.docs){const{key:k,...v}=y.data();if(k&&v.qs&&(!store.sets[k]||(v.at||0)>(store.sets[k].at||0)))store.sets[k]=JSON.parse(JSON.stringify(v))}
+  cloud=true;keep();drawModel(true);drawSaved();pull()}catch(e){}})()};
+const hot=window.claude&&claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>({pick:pick(),t:$('qtext').value}));
+if(hot&&hot.ready)hot.ready(d=>start(d||{}));else start((hot&&hot.data)||{});
+}
+</script></body></html>
