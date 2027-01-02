@@ -33,8 +33,8 @@ const sample = {
     catch (e) { if (e.code === 'functions/resource-exhausted') e.code = 'rate_limited'; throw e; }
   },
 };
-window.claude = { use: async name => { await ready; if (!on || !user) return null; return { sample, db, user: { id: async () => user.uid } }[name] || null; } };
-window.EG = { need: () => on ? 'Sign in with Google first, at the top of the page.' : 'This part opens soon. The ready-made questions work now.' };
+window.claude = { use: async name => { await ready; if (!on || !user) return null; return { sample: cfg.aiReady ? sample : null, db, user: { id: async () => user.uid } }[name] || null; } };
+window.EG = { need: () => on && cfg.aiReady ? 'Sign in with Google first, at the top of the page.' : 'This part opens soon. The ready-made questions work now.' };
 
 const signIn = async () => {
   await SocialLogin.initialize({ google: { webClientId: cfg.googleWebClientId, iOSClientId: cfg.googleIosClientId, mode: 'online' } });

@@ -10,3 +10,4 @@ App ID: `com.educationguide.eg`
 Android test SHA-1: `0C:EE:D1:36:81:7D:EB:7B:6B:81:13:59:F0:1F:2D:96:19:BF:AB:64`
 
 Server deploy: Firebase Blaze plan, `ANTHROPIC_API_KEY` secret, ani `firebase deploy --only functions,firestore:rules`.
+AI server deploy bhayepachhi `eg.config.json` ma `aiReady` lai `true` garne.
