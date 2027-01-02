@@ -5,6 +5,14 @@ service cloud.firestore {
     match /data/users/{uid}/{id} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // Mistakes students report. They can send one, nobody can read them from the app.
+    match /reports/{id} {
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'question', 'answer', 'at'])
+        && request.resource.data.question is string && request.resource.data.question.size() <= 3000
+        && request.resource.data.answer is string && request.resource.data.answer.size() <= 2000
+        && request.resource.data.at is number;
+    }
     // Shared sets: only the server writes them.
     match /library/{id} { allow read: if request.auth != null; }
   }

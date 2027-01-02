@@ -269,6 +269,7 @@ const card=(q,i,s,k)=>{
  const a=el('article','q');a.append(el('span','n',i+1),el('div','dim',q.topic+(q.marks?' · '+q.marks+' marks':'')),el('p','',q.question));if(q.why&&s)a.append(el('div','why',q.why));
  const d=el('details','',null,el('summary','','Show answer'),el('ol','steps',null,...q.steps.map(x=>el('li','',x))),el('p','ans',q.answer));a.append(d);
  if(s){const r=el('div','bar');for(const[v,t]of[['yes','I got it'],['no','Practise again']]){const b=btn(s.marks[i]===v?'on':'quiet',t,()=>{const n={...s,marks:{...s.marks,[i]:v},ready:false,at:Date.now()};save(k,n);const y=card(q,i,n,k);y.querySelector('details').open=d.open;a.replaceWith(y);s=n;drawModel(true)});b.setAttribute('aria-pressed',s.marks[i]===v);r.append(b)}a.append(r)}
+ if(window.EG&&EG.report){const b=btn('quiet','Report a mistake',async()=>{b.disabled=true;b.textContent=await EG.report(q)?'Reported. Thank you.':'Sign in to report a mistake'});a.append(el('div','bar',null,b))}
  return a};
 let shown='';
 const drawModel=light=>{
