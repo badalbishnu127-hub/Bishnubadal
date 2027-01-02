@@ -1,0 +1,1 @@
+{"appId":"com.hastatara.app","appName":"Hastatara","webDir":"www","backgroundColor":"#b30f2d","plugins":{"SocialLogin":{"providers":{"google":true,"facebook":false,"apple":true,"twitter":false}}}}

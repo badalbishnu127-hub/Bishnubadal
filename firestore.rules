@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me(uid) { return request.auth != null && request.auth.uid == uid; }
+    function admin() { return request.auth != null && request.auth.token.admin == true; }
+    match /data/users/{uid}/{id} { allow read, write: if me(uid); }          // charts and readings: only the person, not even the admin
+    match /config/{id} { allow read: if true; allow write: if admin(); }
+    match /i18n/{id} { allow read: if true; }                                // written by the server
+    match /usage/{uid} { allow read: if me(uid) || admin(); allow write: if me(uid) && request.resource.data.keys().hasOnly(["c", "t", "d", "l"]); }
+    match /feedback/{uid} { allow read: if me(uid) || admin(); allow create, update: if (me(uid) || admin()) && request.resource.data.items.size() <= 20; }
+  }
+}

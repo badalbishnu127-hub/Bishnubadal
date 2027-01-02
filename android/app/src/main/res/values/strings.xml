@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Hastatara</string>
+    <string name="title_activity_main">Hastatara</string>
+    <string name="package_name">com.hastatara.app</string>
+    <string name="custom_url_scheme">com.hastatara.app</string>
+</resources>
