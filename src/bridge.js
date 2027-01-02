@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const box = document.getElementById('acct'); await ready; if (!on) return;
   const add = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'quiet'; b.textContent = t; b.onclick = f; box.append(b); return b; };
   const note = document.createElement('span'); note.setAttribute('role', 'status');
-  if (!user) { const b = add('Sign in with Google', async () => { b.disabled = true; try { await signIn(); } catch (e) { console.error('Sign-in', e.code, e.message); note.textContent = e.code === 'eg_age' ? 'This app is only for people aged 18 or over.' : 'Sign-in did not work. Try again.'; b.disabled = false; } }); }
+  if (!user) { const b = add('Sign in with Google', async () => { b.disabled = true; try { await signIn(); } catch (e) { console.error('Sign-in', e.code, e.message); note.textContent = e.code === 'eg_age' ? 'This app is only for people aged 18 or over.' : 'Sign-in did not work. Try again. (' + String(e.code || e.message || 'unknown').slice(0, 120) + ')'; b.disabled = false; } }); }
   else {
     note.textContent = user.displayName || user.email || 'Signed in'; add('Sign out', leave);
     let sure = false;
