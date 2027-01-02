@@ -1,6 +1,6 @@
 // Gives the page its sign-in, saving and AI in the phone app (Firebase in place of the claude.ai page features).
 import { initializeApp } from 'firebase/app';
-import { initializeAuth, indexedDBLocalPersistence, onAuthStateChanged, GoogleAuthProvider, signInWithCredential, signOut } from 'firebase/auth';
+import { initializeAuth, indexedDBLocalPersistence, onAuthStateChanged, GoogleAuthProvider, signInWithCredential, signOut, deleteUser } from 'firebase/auth';
 import { getFirestore, collection, query, where, getDocs, doc, setDoc } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { SocialLogin } from '@capgo/capacitor-social-login';
@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const d = add('Delete my account', async () => {
       if (!sure) { sure = true; d.textContent = 'Tap again to delete everything'; return; }
       d.disabled = true;
-      try { await httpsCallable(fn, 'deleteAccount')(); await leave(); } catch { note.textContent = 'Could not delete the account. Try again.'; d.disabled = false; }
+      try { if (cfg.aiReady) await httpsCallable(fn, 'deleteAccount')(); else await deleteUser(auth.currentUser); await leave(); } catch { note.textContent = 'Could not delete the account. Sign out, sign in again, then retry.'; d.disabled = false; }
     });
   }
   box.append(note);

@@ -5,6 +5,7 @@ on:
 jobs:
   android:
     runs-on: ubuntu-latest
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,6 +18,12 @@ jobs:
         working-directory: android
       - uses: actions/upload-artifact@v4
         with: { name: education-guide-android, path: android/app/build/outputs/apk/debug/app-debug.apk }
+      # Keeps the APK as a loose git object (on no branch), so it can be fetched through the GitHub API.
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          base64 -w0 android/app/build/outputs/apk/debug/app-debug.apk | jq -Rs '{content: ., encoding: "base64"}' > /tmp/blob.json
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/git/blobs" --input /tmp/blob.json -q .sha)
+          echo "::notice title=apk-blob::$sha"
   ios:
     runs-on: macos-latest
     steps:
