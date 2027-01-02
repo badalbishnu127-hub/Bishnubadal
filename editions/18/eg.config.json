@@ -1,0 +1,18 @@
+{
+  "firebase": {
+    "apiKey": "AIzaSyCnkuwd-Kd7J0DnoWFbqSAYc0hggHJQKSk",
+    "authDomain": "education-guide-1f40f.firebaseapp.com",
+    "projectId": "education-guide-1f40f",
+    "storageBucket": "education-guide-1f40f.firebasestorage.app",
+    "messagingSenderId": "1077828921475",
+    "appId": "1:1077828921475:web:d4e0ec44bedeec4a1d13b6"
+  },
+  "googleWebClientId": "1077828921475-3379v3jit9lj60lhf2if0b6jcjfv2lcr.apps.googleusercontent.com",
+  "googleIosClientId": "",
+  "aiReady": false,
+  "database": false,
+  "edition": "18",
+  "ai": "gemini",
+  "model": "gemini-4-hydrogen",
+  "androidAppId": "1:1077828921475:android:de9a869704cc35c11d13b6"
+}

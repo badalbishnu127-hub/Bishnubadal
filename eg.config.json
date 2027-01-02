@@ -9,5 +9,6 @@
   },
   "googleWebClientId": "1077828921475-3379v3jit9lj60lhf2if0b6jcjfv2lcr.apps.googleusercontent.com",
   "googleIosClientId": "",
-  "aiReady": false
+  "aiReady": false,
+  "database": false
 }
