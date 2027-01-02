@@ -9,7 +9,7 @@ swap('</head>', '<style>.top{padding-top:env(safe-area-inset-top);position:stick
 swap('<script src="app.js"></script>', '<script src="live.js"></script><script src="bridge.js"></script><script src="app.js"></script>');
 s = s.replace(/<script type="module">const h=self\.claude[\s\S]*?<\/script>/, ''); // only the claude.ai page needs this
 rmSync('www', { recursive: true, force: true }); mkdirSync('www/files', { recursive: true });
-for (const f of ['app.js', 'strings.js', 'kundali.js', 'prompts.js', 'live.js', 'astronomy.js', 'cities.json']) cpSync('src/' + f, 'www/' + f);
+for (const f of ['app.js', 'strings.js', 'kundali.js', 'bhavishya.js', 'prompts.js', 'live.js', 'astronomy.js', 'cities.json']) cpSync('src/' + f, 'www/' + f);
 let css = '';
 for (const [p, ws] of [['mukta', [400, 600, 700]], ['rozha-one', [400]]]) for (const w of ws) { const c = rd(`node_modules/@fontsource/${p}/${w}.css`, 'utf8').replace(/,\s*url\([^)]*\.woff\) format\(['"]woff['"]\)/g, ''); css += c; for (const [, f] of c.matchAll(/url\(\.\/files\/([^)]+)\)/g)) cpSync(`node_modules/@fontsource/${p}/files/${f}`, 'www/files/' + f); }
 wr('www/fonts.css', css); wr('www/index.html', s);

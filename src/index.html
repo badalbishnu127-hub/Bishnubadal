@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ne"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hastatara</title>
-<meta name="claude:search" content="Hastatara (हस्ततारा) is a palm reading and Vedic birth chart app. A person enters birth details in the Nepali or Gregorian calendar to get a kundali with dasha and panchang, photographs a palm to have its lines traced, and gets one reading that compares both. It also has a Nepali Bikram Sambat calendar with tithi and festivals, exchange rates, gold and silver prices and news headlines. Crimson and marigold, many languages. Also called a hastarekha, jyotish or patro app.">
+<meta name="claude:search" content="Hastatara (हस्ततारा) is a palm reading and Vedic birth chart app. It predicts eight sides of life and the coming dasha periods by rule. A person enters birth details in the Nepali or Gregorian calendar to get a kundali with dasha and panchang, photographs a palm to have its lines traced, and gets one reading that compares both. It also has a Nepali Bikram Sambat calendar with tithi and festivals, exchange rates, gold and silver prices and news headlines. Crimson and marigold, many languages. Also called a hastarekha, jyotish or patro app.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&family=Rozha+One&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1c070c);--ink:light-dark(#2a0a12,#ffeede);--soft:light-dark(#fff1d6,#33101a);--line:light-dark(#e9c9b8,#5a2430);--mute:light-dark(#74454f,#d9aaa9);--red:#b30f2d;--gold:#ffb81c;--link:light-dark(#b30f2d,#ffb81c)}
@@ -42,7 +42,7 @@ label{display:grid;gap:4px;font-weight:600;font-size:15px}dl{margin:0;display:gr
 .pan{background:var(--soft);border-radius:18px;padding:18px}.pan h3{margin-bottom:10px}
 @media(max-width:560px){.hero>div{grid-template-columns:1fr}.hero svg{height:min(38vh,290px);order:-1}}
 </style>
-<div class="hero"><div><div class="txt"><h1 data-t="tag"></h1><div class="row"><button class="gold" data-go="kundali" id="h1"></button><button data-go="hand" data-t="scan" style="background:transparent;border-color:#fff"></button></div></div><svg viewBox="4 10 192 224" aria-hidden="true"><use href="#palm"/></svg></div></div>
+<div class="hero"><div><div class="txt"><h1 data-t="tag"></h1><div class="row"><button class="gold" data-go="kundali" id="h1"></button><button data-go="hand" data-t="scan" style="background:transparent;border-color:#fff"></button><button data-go="reading" data-t="seefuture" style="background:transparent;border-color:#fff"></button></div></div><svg viewBox="4 10 192 224" aria-hidden="true"><use href="#palm"/></svg></div></div>
 <main><section class="pan"><h3 data-t="today"></h3><p id="tdate" style="font-weight:700"></p><dl id="tpan"></dl></section>
 <section><h3 data-t="nextfest"></h3><div id="h_fest"></div><div><button data-go="patro" data-t="patro"></button></div></section>
 <section id="h_live" hidden><h3 data-t="heads"></h3><div id="h_rates" class="tick"></div><div id="h_news"></div><div><button data-go="live" data-t="more"></button></div></section>
@@ -108,9 +108,12 @@ details{border-bottom:1px solid var(--line)}summary{min-height:44px;padding:9px 
 <div data-v="reading" hidden><main>
 <style>
 .fal{display:grid;gap:10px;overflow-wrap:anywhere}.fal:empty{display:none}.fal h3{margin-top:10px;color:var(--link)}.q{background:var(--soft);border-radius:14px;padding:10px 14px;font-weight:600}
+.ar{padding:14px 0;border-bottom:1px solid var(--line);display:grid;gap:4px}.ar>div:first-child{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}.ar details{border:0}.ar summary{color:var(--link);padding:8px 0}.ar ul{margin:0;padding-inline-start:20px;font-size:15px}.tag{border-radius:20px;padding:1px 12px;font-size:14px;font-weight:600;border:1.5px solid var(--line)}.tag.strong{background:var(--gold);border-color:var(--gold);color:#2a0a12}.tag.effort{border-color:var(--link);color:var(--link)}
 .chips button{padding:6px 16px;border-radius:24px}.chips [aria-pressed=true]{background:var(--gold);color:#2a0a12;border-color:var(--gold)}
 </style>
-<section><h2 data-t="reading"></h2><p id="r_need" data-t="need"></p><div id="r_go" style="display:grid;gap:14px"><p id="r_who" style="font-weight:600"></p><div class="row chips" id="topics"></div><div class="row"><button class="go" id="r_btn" data-t="tell"></button><button id="r_stop" data-t="stop" hidden></button></div><p class="err" id="r_e" role="alert"></p><div id="r_out" class="fal" aria-live="polite"></div><div class="row" id="r_tools" hidden><button id="r_copy" data-t="copy"></button><button id="r_rep" data-t="report"></button></div></div></section>
+<section><h2 data-t="reading"></h2><p id="r_need" data-t="need"></p><div class="row" id="r_make" hidden><button class="go" data-go="kundali" data-t="start"></button><button data-go="hand" data-t="scan"></button></div><p id="r_who" style="font-weight:600"></p><div class="row" id="r_add" hidden></div></section>
+<div id="bh" style="display:grid;gap:28px"></div>
+<section id="r_sec"><h2 data-t="f_ai"></h2><p data-t="f_ain"></p><div id="r_go" style="display:grid;gap:14px"><div class="row chips" id="topics"></div><div class="row"><button class="go" id="r_btn" data-t="tell"></button><button id="r_stop" data-t="stop" hidden></button></div><p class="err" id="r_e" role="alert"></p><div id="r_out" class="fal" aria-live="polite"></div><div class="row" id="r_tools" hidden><button id="r_copy" data-t="copy"></button><button id="r_rep" data-t="report"></button></div></div></section>
 <section id="cmp" hidden></section>
 <section id="askBox" hidden><h2 data-t="ask"></h2><div id="chat" class="fal"></div><form id="askf" style="display:grid;gap:10px"><textarea id="q" rows="2" maxlength="500" data-p="askph"></textarea><div><button class="go" id="askBtn" data-t="send"></button></div></form><p class="err" id="a_e" role="alert"></p></section>
 <p class="mute" data-t="disc"></p></main></div>
@@ -118,7 +121,7 @@ details{border-bottom:1px solid var(--line)}summary{min-height:44px;padding:9px 
 <div data-v="me" hidden><main>
 <section><h2 data-t="people"></h2><div id="ppl" style="display:grid;gap:10px"></div><div><button id="addP" data-t="add"></button></div></section>
 <section><h2 data-t="acct"></h2><p id="acct"></p><div class="row" id="acctB"></div><p class="err" id="acctE" role="alert"></p><div><button id="wipe" data-t="wipe"></button></div><div id="toAdmin" hidden><button class="gold" data-go="admin" data-t="admin"></button></div></section>
-<section><h2 data-t="granth"></h2><p data-t="g1"></p><p data-t="g2"></p><p data-t="g3"></p><p data-t="g4"></p></section>
+<section><h2 data-t="granth"></h2><p data-t="g1"></p><p data-t="g2"></p><p data-t="g3"></p><p data-t="g5"></p><p data-t="g4"></p></section>
 <section><p class="mute">Astronomy Engine (MIT). Cities: GeoNames (CC BY 4.0).</p><h2 data-t="fb"></h2><textarea id="fbt" rows="3" maxlength="600" data-p="fbph"></textarea><div class="row"><button id="fbb" data-t="fbsend"></button><span id="fbm" role="status"></span></div></section>
 <p class="mute" data-t="disc"></p></main></div>
 
@@ -133,6 +136,6 @@ details{border-bottom:1px solid var(--line)}summary{min-height:44px;padding:9px 
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1.5px solid var(--line);z-index:5}nav div{max-width:760px;margin:auto;display:flex}nav button{flex:1;border:0;border-radius:0;background:none;padding:6px 2px 8px;font-size:14px;display:grid;justify-items:center;gap:1px;color:var(--mute)}nav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}nav [aria-current]{color:var(--link);box-shadow:inset 0 3px var(--red)}
 dialog{border:0;border-radius:18px;max-width:420px;padding:22px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#2a0a12aa}
 </style><dialog id="ok"><p data-t="consent"></p><div class="row" style="margin-top:16px"><button class="go" id="ok_y" data-t="agree"></button><button id="ok_n" data-t="cancel"></button></div></dialog><nav><div id="nav"></div></nav>
-<script src="astronomy.js"></script><script src="kundali.js"></script><script src="strings.js"></script><script src="prompts.js"></script><script src="app.js"></script>
+<script src="astronomy.js"></script><script src="kundali.js"></script><script src="bhavishya.js"></script><script src="strings.js"></script><script src="prompts.js"></script><script src="app.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(!/^[cr]|-o/.test(e.type)&&/file|select-m/.test(e.type)||e.id=='lang')return;was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body></html>

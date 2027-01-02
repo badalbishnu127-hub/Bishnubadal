@@ -26,7 +26,7 @@ async function claude(input, image) {
 export const ask = onCall(opts, async ({ auth, data }) => {
   const uid = must(auth), kind = data?.kind, lang = langs[data?.code]; if (!lang) throw bad('Unknown language.');
   const c = (await db.doc('config/app').get()).data() || {}; if (!['read', 'daily', 'ask', 'palm'].includes(kind)) throw bad('Unknown request.'); if (c[kind] === false) throw new HttpsError('failed-precondition', 'Switched off.');
-  const d = { lang, style: text(c.sty, 1200), facts: text(data.facts, 9000) }; let image;
+  const d = { lang, style: text(c.sty, 1200), facts: text(data.facts, 14000) }; let image;
   if (kind === 'palm') { image = data.image; d.side = data.side === 'left' ? 'left' : 'right'; if (typeof image !== 'string' || image.length > 5e6 || !/^[A-Za-z0-9+/=]+$/.test(image)) throw bad('The photo is missing or too large.'); }
   else if (!d.facts) throw bad('Nothing to read.');
   if (kind === 'read') d.topic = Object.hasOwn(TOPICS, data.topic) ? data.topic : 'all'; if (kind === 'daily') d.gochar = text(data.gochar, 600);
@@ -37,8 +37,8 @@ export const ask = onCall(opts, async ({ auth, data }) => {
 export const words = onCall(opts, async ({ auth, data }) => {
   const uid = must(auth), code = String(data?.code), lang = langs[code]; if (!lang || ['ne', 'rn', 'hi', 'en'].includes(code)) throw bad('Unknown language.');
   const ks = Object.keys(base), ref = db.doc('i18n/' + code), old = (await ref.get()).data(); if (old?.n_ === ks.length) return old;
-  await spend(uid, DAILY, 3); const h = Math.ceil(ks.length / 2), part = a => Object.fromEntries(a.map(k => [k, base[k]])), go = async w => parse(await claude(prompts.i18n({ lang, words: w })));
-  const [a, b, n] = await Promise.all([go(part(ks.slice(0, h))), go(part(ks.slice(h))), go(names)]), w = {}; for (const k of ks) { const v = a[k] ?? b[k]; if (typeof v === 'string') w[k] = v.slice(0, 600); }
+  await spend(uid, DAILY, 5); const part = a => Object.fromEntries(a.map(k => [k, base[k]])), cut = [], go = async w => parse(await claude(prompts.i18n({ lang, words: w })));
+  for (let i = 0; i < ks.length; i += 90) cut.push(ks.slice(i, i + 90)); const [n, ...got] = await Promise.all([go(names), ...cut.map(a => go(part(a)))]), all = Object.assign({}, ...got), w = {}; for (const k of ks) if (typeof all[k] === 'string') w[k] = all[k].slice(0, 600);
   const x = { w, n: Object.fromEntries(Object.keys(names).filter(k => Array.isArray(n[k]) && n[k].length === names[k].length).map(k => [k, n[k].map(String)])), n_: ks.length }; if (Object.keys(w).length > ks.length * .9) await ref.set(x); return x;
 });
 // Marks the owner's accounts as admin. The addresses are set at deploy, not in the code.

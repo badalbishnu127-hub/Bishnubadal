@@ -28,10 +28,10 @@ async function setLang(l) {
       bar(t('translating')); $('lang').disabled = true;
       try {
         const ask = o => ai('i18n', { lang: LANGS.find(a => a[0] === l)[2], words: o }, { json: true });
-        const ks = Object.keys(base), h = Math.ceil(ks.length / 2), part = a => Object.fromEntries(a.map(k => [k, base[k]]));
+        const ks = Object.keys(base), part = a => Object.fromEntries(a.map(k => [k, base[k]])), cut = []; for (let i = 0; i < ks.length; i += 90) cut.push(ks.slice(i, i + 90));
         const nn = { graha: LATIN.grahaEn.split(','), rashi: LATIN.rashiEn.split(','), day: LATIN.dayEn.split(','), ad: LATIN.ad.split(',') };
-        const [a, b, c] = window.HT ? await HT.words(l, base, nn) : await Promise.all([ask(part(ks.slice(0, h))), ask(part(ks.slice(h))), ask(nn)]);
-        const w = {}; for (const k of ks) { const v = a?.[k] ?? b?.[k]; if (typeof v === 'string') w[k] = v; }
+        const got = window.HT ? await HT.words(l) : await Promise.all([ask(nn), ...cut.map(a => ask(part(a)))]), c = got[0], a = Object.assign({}, ...got.slice(1));
+        const w = {}; for (const k of ks) { const v = a[k]; if (typeof v === 'string') w[k] = v; }
         const nz = {}; for (const k in nn) if (Array.isArray(c?.[k]) && c[k].length === nn[k].length) nz[k] = c[k].map(String);
         if (Object.keys(w).length < ks.length * .9) throw { code: 'invalid_json' };
         x = { w, n: nz, n_: n }; ls.set('i18n_' + l, x); if (owner && db) db.doc('i18n/' + l).set(x).catch(() => {});
@@ -60,6 +60,7 @@ function allow(k) { if (!cfg[k]) throw { code: 'off' }; const u = ls.get('use', 
 function used(k) { const u = ls.get('use', {}), d = dayKey(); ls.set('use', { d, n: u.d === d ? u.n + 1 : 1 }); note('usage', o => { o.c = { ...o.c, [k]: (o.c?.[k] || 0) + 1 }; o.t = o.d === d ? (o.t || 0) + 1 : 1; o.d = d; o.l = lang; }).catch(() => {}); }
 // One document per person in usage and feedback: only that person and the admin can read it.
 async function note(col, change) { if (!db || !uid) throw 0; const r = db.doc(col + '/' + uid), s = await r.get(), o = s.exists ? JSON.parse(JSON.stringify(s.data())) : {}; change(o); await r.set(o); }
+const whyEn = w => ({ lord: () => `lord of ${w.h} is ${w.g} in house ${w.b}${w.st ? ', ' + w.st : ''}`, occ: () => `house ${w.h} holds ${w.gs.join(', ')}`, jup: () => `Jupiter aspects ${w.h}`, sat: () => `Saturn aspects ${w.h}`, kar: () => `significator ${w.g} ${w.st}` })[w.k]();
 function facts(p) {
   const o = [`Name: ${p.name || '-'}`];
   if (p.ad) {
@@ -69,6 +70,7 @@ function facts(p) {
       c.asc ? `Ascendant: ${R[c.asc.sign]}, ${N[c.asc.nak]} pada ${c.asc.pada}` : '', ...GR.map(g => `${g}: ${R[P[g].sign]} ${P[g].deg.toFixed(1)} deg, house ${P[g].house}, ${N[P[g].nak]} pada ${P[g].pada}${P[g].state ? ', ' + P[g].state : ''}${P[g].retro && !/Rahu|Ketu/.test(g) ? ', retrograde' : ''}`),
       `Yogas found: ${c.yogas.join(', ') || 'none of the ones checked'}. Mangal dosha by position: ${c.manglik ? 'yes' : 'no'}. Sade sati now: ${K.sadeSati(P.Moon.sign, now) ? 'phase ' + K.sadeSati(P.Moon.sign, now) : 'no'}.`,
       m ? `Current Vimshottari: ${m.lord} mahadasha until ${iso(m.end)}, ${s?.lord} antardasha until ${iso(s?.end || m.end)}. Next antardashas: ${nx.map(d => `${d.lord} ${iso(d.start)} to ${iso(d.end)}`).join('; ')}` : '');
+    const f = Bhavishya.read(c, now); o.push('RULE FINDINGS (houses ' + (c.known ? 'from the ascendant' : 'from the Moon') + '):', ...f.areas.filter(a => !(age < 18 && a.id === 'love')).map(a => `${a.id}: ${a.v}; ${a.why.map(w => whyEn(w)).join('; ')}`), `Livelihood planet (lord of the 10th): ${f.job}`, ...f.periods.map(x => `${iso(x.start)} to ${iso(x.end)} ${x.maha}/${x.lord}: ${x.v}; houses ${x.themes.join(', ')}`), ...f.transits.map(x => `Transit ${x.g} in ${R[x.sign]}, place ${x.h} from Moon: ${x.good ? 'favourable' : 'patience'}, until about ${iso(x.until)}`));
   } else o.push('KUNDALI: not given.');
   for (const s of ['right', 'left']) { const h = p.palm?.[s]; if (h) o.push(`PALM, ${s} hand, seen in a photo (quality ${h.quality}): shape ${h.shape}. Lines: ${h.lines.map(l => `${l.id}: ${l.seen ? l.look : 'not visible'}`).join(' | ')}. Mounts (height is hard to judge in a photo): ${h.mounts.map(m => `${m.id} ${m.level}`).join(', ')}`); }
   if (!p.palm?.right && !p.palm?.left) o.push('PALM: not given.');
@@ -118,6 +120,7 @@ function render() {
   $('brand').textContent = ['ne', 'hi', 'mai', 'bho', 'new', 'mr', 'sa'].includes(lang) ? 'हस्ततारा' : 'Hastatara';
   $('lang').innerHTML = LANGS.map(l => `<option value="${l[0]}"${l[0] === lang ? ' selected' : ''}>${l[1]}</option>`).join('');
   document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t)); document.querySelectorAll('[data-p]').forEach(e => e.placeholder = t(e.dataset.p));
+  $('h1').className = P()?.ad ? '' : 'gold'; $('h1').style = P()?.ad ? 'background:transparent;border-color:#fff' : ''; const fb = document.querySelector('.hero [data-go=reading]'); fb.hidden = !P()?.ad; fb.className = 'gold'; fb.style = 'order:-1';
   $('h1').textContent = P()?.ad ? t('kundali') + ': ' + P().name : t('start');
   document.querySelectorAll('[data-l]').forEach(e => e.ariaLabel = t(e.dataset.l)); $('meBtn').ariaLabel = t('me');
   show(); home(); months(); patro(); liveView(); kundali(); hand(); reading(); me();
@@ -248,6 +251,7 @@ function kundali() {
   const m = c.dashas.find(d => now >= d.start && now < d.end), s = m?.sub.find(d => now >= d.start && now < d.end), ss = K.sadeSati(M.sign, now), card = (k, v, n) => `<div><span>${esc(t(k))}</span><b>${esc(v)}</b><span>${esc(n || '')}</span></div>`, bs = K.adToBs(...p.ad), st = g => [c.planets[g].state && t(c.planets[g].state), c.planets[g].retro && GR.indexOf(g) < 7 && t('retro')].filter(Boolean).join(', ');
   const kinds = c.known ? [['lagna', 'lagna'], ['moon', 'chandra'], ['nav', 'navamsa']] : [['moon', 'chandra']];
   $('kv').innerHTML = `<section><h1>${esc(p.name)}</h1><p>${esc([bs && bsText(bs) + ' B.S.', adText(p.ad), p.time && num(p.time), p.city].filter(Boolean).join(', '))}</p><div class="big">${card('rashi', R[M.sign], gname(K.LORD[M.sign]))}${card('nak', N[M.nak], t('pada') + ' ' + num(M.pada))}${c.asc ? card('lagna', R[c.asc.sign], num(c.asc.deg.toFixed(1)) + '°') : ''}${m ? card('nowdasha', gname(m.lord) + ' / ' + gname(s.lord), till(s.end)) : ''}${card('syll', ak[M.nak * 4 + M.pada - 1])}</div>${c.known ? '' : `<p class="mute">${esc(t('notimewarn'))}</p>`}${c.moonSure ? '' : `<p class="mute">${esc(t('moonwarn'))}</p>`}</section>
+<button class="go" data-go="reading">${esc(t('seefuture'))}</button>
 <section><div class="seg" id="ck">${kinds.map(([k, w]) => `<button data-k="${k}" aria-pressed="${k === (c.known ? chartKind : 'moon')}">${esc(t(w))}</button>`).join('')}</div><div id="dw">${diagram(c)}</div><p class="mute">${GR.map((g, i) => names('abbr')[i] + ' ' + esc(gname(g))).join(', ')}. * ${esc(t('retro'))}</p></section>
 <section><h2>${esc(t('planets'))}</h2><table><thead><tr><th>${esc(t('graha'))}<th>${esc(t('sign'))}<th>${esc(t('ansha'))}<th>${esc(t('bhav'))}</tr></thead><tbody>${GR.map(g => `<tr><td><b>${esc(gname(g))}</b>${st(g) ? '<br><span class="mute">' + esc(st(g)) + '</span>' : ''}<td>${esc(R[c.planets[g].sign])}<br><span class="mute">${esc(N[c.planets[g].nak])} ${num(c.planets[g].pada)}</span><td>${num(Math.floor(c.planets[g].deg) + '°' + String(Math.floor(c.planets[g].deg % 1 * 60)).padStart(2, '0') + '′')}<td>${num(c.planets[g].house)}</tr>`).join('')}</tbody></table></section>
 <section><h2>${esc(t('dasha'))}</h2><div>${c.dashas.map(d => `<details${d === m ? ' open' : ''}><summary><span${d === m ? ' class="now"' : ''}>${esc(gname(d.lord))}</span> ${esc(monthYear(Math.max(d.start, c.ms)))} – ${esc(monthYear(d.end))}</summary><table>${d.sub.filter(x => x.end > c.ms).map(x => `<tr><td><span${x === s ? ' class="now"' : ''}>${esc(gname(x.lord))}</span><td>${esc(till(x.end))}</tr>`).join('')}</table></details>`).join('')}</div></section>
@@ -292,11 +296,26 @@ function hand() {
   $('hv').innerHTML = `<section><h2>${esc(t('lines'))}: ${esc(t(side))}</h2>${h.quality === 'poor' ? `<p class="mute">${esc(t('poor'))}</p>` : ''}<div>${h.lines.map(l => `<div class="ln"><i style="background:${COL[l.id]}"></i><b>${esc(t(l.id))}</b><p dir="auto"${l.seen ? '' : ' class="mute"'}>${esc(l.seen ? l.look : t('unseen'))}</p></div>`).join('')}</div>${ph ? `<p class="mute">${esc(t('approx'))}</p>` : ''}</section><section><h2>${esc(t('mounts'))}</h2><dl>${h.mounts.map(m => `<dt>${esc(gname(m.id))}</dt><dd>${esc(t(m.level))}</dd>`).join('')}</dl></section><div><button class="go" data-go="${P().ad ? 'reading' : 'kundali'}">${esc(t(P().ad ? 'tell' : 'start'))}</button></div>`;
 }
 
+// ---------- predictions by rule ----------
+const put = (k, o) => t(k).replace(/\{(\w)\}/g, (_, x) => o[x] ?? '').replace(/\s+([.,।])/g, '$1').trim(), AN = { nature: 'nature', study: 'a_study', work: 'a_work', money: 'money', love: 'a_love', home: 'a_home', fortune: 'a_fortune', abroad: 'a_abroad' };
+const whyText = w => { const s = w.st ? t(w.st) : ''; return w.k === 'lord' ? put('y_lord', { h: num(w.h), g: gname(w.g), r: names('rashi')[w.sign], b: num(w.b), s: s && '(' + s + ')' }) : w.k === 'occ' ? put('y_occ', { h: num(w.h), g: w.gs.map(gname).join(', ') }) : w.k === 'kar' ? put('y_kar', { g: gname(w.g), s }) : put('y_' + w.k, { h: num(w.h) }); };
+function palmText(h, id) { const q = Bhavishya.palm(h, id); return !q ? '' : q.line ? put(q.yes ? 'p_line' : 'p_noline', { l: t(q.line), x: q.look }) : put('p_mount', { l: gname(q.mount), x: t(q.level) }); }
+function bhav(p, h) {
+  if (!p?.ad) { $('bh').textContent = ''; return; }
+  const c = K.chart(p), now = Date.now(), f = Bhavishya.read(c, now), kid = now - c.ms < 18 * 31557600000, tag = v => `<span class="tag ${v}">${esc(t('v_' + v))}</span>`, cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const open = new Set([...$('bh').querySelectorAll('details[open]')].map(d => d.dataset.a));
+  $('bh').innerHTML = `<section><div class="big"><div><span>${esc(t('f_lagna'))} (${esc(t(c.known ? 'lagna' : 'chandra').split(' (')[0])}: ${esc(names('rashi')[f.lagna])})</span><p style="font-weight:600">${esc(cap(t('l' + f.lagna)))}</p></div>${kid ? '' : `<div><span>${esc(t('f_job'))} (${esc(gname(f.job))})</span><p style="font-weight:600">${esc(cap(t('j_' + f.job)))}</p></div>`}</div>${c.known ? '' : `<p class="mute">${esc(t('notimewarn'))}</p>`}${c.moonSure ? '' : `<p class="mute">${esc(t('moonwarn'))}</p>`}</section>
+<section><h2>${esc(t('f_head'))}</h2><p class="mute">${esc(t('f_note'))}</p><div>${f.areas.filter(a => !(kid && a.id === 'love')).map(a => { const q = Bhavishya.palm(h, a.id), same = q && a.v !== 'mixed' && !(q.line && !q.yes) && q.level !== 'unclear' ? (a.v === 'strong') === q.yes : null; return `<div class="ar"><div><h3>${esc(t(AN[a.id]))}</h3>${tag(a.v)}</div><p>${esc(t(a.id + '_' + a.v))}</p>${same === null ? '' : `<p class="mute">${esc(t(same ? 'agree2' : 'differ2'))}</p>`}<details data-a="${a.id}"${open.has(a.id) ? ' open' : ''}><summary>${esc(t('whyq'))}</summary><ul>${a.why.map(w => `<li>${esc(whyText(w))}</li>`).join('')}${q ? `<li dir="auto">${esc(palmText(h, a.id))}</li>` : ''}</ul></details></div>`; }).join('')}</div></section>
+<section><h2>${esc(t('f_time'))}</h2><p class="mute">${esc(t('f_timen'))}</p><div>${f.periods.map((x, i) => `<div class="ar"><div><h3>${esc(monthYear(Math.max(x.start, i ? 0 : now)))} – ${esc(monthYear(x.end))}</h3>${tag(x.v)}</div><p>${esc(t('t_' + x.v))}</p><p><span class="mute">${esc(t('theme'))}:</span> ${esc(x.themes.filter(n => !(kid && n === 7)).map(n => t('h' + n)).join(', '))}</p><p class="mute">${esc(gname(x.maha))} / ${esc(gname(x.lord))}</p></div>`).join('')}</div></section>
+<section><h2>${esc(t('f_go'))}</h2><div>${f.transits.map(x => `<div class="ar"><div><b>${esc(put('go_line', { g: gname(x.g), r: names('rashi')[x.sign], h: num(x.h) }))}</b><span class="tag ${x.good ? 'strong' : ''}">${esc(t(x.good ? 'go_good' : 'go_slow'))}</span></div><p class="mute">${esc(till(x.until))}</p></div>`).join('')}</div></section>`;
+}
+
 // ---------- reading ----------
 function reading() {
-  const p = P(), h = p?.palm?.right || p?.palm?.left, has = !!(p?.ad || h); $('r_need').hidden = has; $('r_go').style.display = has ? 'grid' : 'none'; $('askBox').hidden = !has || !cfg.ask; $('cmp').hidden = !(p?.ad && h);
+  const p = P(), h = p?.palm?.right || p?.palm?.left, has = !!(p?.ad || h); $('r_need').hidden = $('r_make').hidden = has; $('r_make').hidden = has; $('r_sec').hidden = !has; $('askBox').hidden = !has || !cfg.ask; $('cmp').hidden = !(p?.ad && h); $('r_who').hidden = !has; $('r_add').hidden = !has || (p.ad && h); bhav(p, h);
   if (!has) return;
-  $('r_who').textContent = [p.name, p.ad && t('usek'), p.palm?.left && t('left'), p.palm?.right && t('right')].filter(Boolean).join(' + ').replace(' + ', p.name ? ': ' : ' + ');
+  $('r_who').textContent = [p.name, [p.ad && t('kundali'), p.palm?.left && t('left'), p.palm?.right && t('right')].filter(Boolean).join(' + ')].filter(Boolean).join(': ');
+  $('r_add').innerHTML = p.ad ? `<button class="gold" data-go="hand">${esc(t('addpalm'))}</button>` : `<button class="gold" data-go="kundali">${esc(t('addchart'))}</button>`;
   const minor = p.ad && (Date.now() - Date.UTC(...[p.ad[0], p.ad[1] - 1, p.ad[2]])) / 31557600000 < 18, tp = TOP.filter(k => !(minor && k === 'love')); if (!tp.includes(topic)) topic = 'all';
   $('topics').innerHTML = tp.map(k => `<button data-k="${k}" aria-pressed="${k === topic}">${esc(t(k))}</button>`).join('');
   if (!ctl) { const f = p.fal?.[topic]; if (f) fal($('r_out'), f); else $('r_out').textContent = ''; $('r_tools').hidden = !f; $('r_btn').textContent = t(f ? 'again' : 'tell'); $('r_btn').hidden = !cfg.read; }

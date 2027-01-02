@@ -45,7 +45,7 @@ window.HT = {
     const stop = new Promise((_, no) => o.signal?.addEventListener('abort', () => no({ code: 'cancelled' }), { once: true }));
     const r = await Promise.race([call('ask', { kind, ...data }), stop]).catch(tell); if (!o.json) o.onText?.({ text: r.value, delta: r.value }); return r.value;
   },
-  async words(code) { await need(); const r = await call('words', { code }).catch(tell); return [r.w, null, r.n]; },
+  async words(code) { await need(); const r = await call('words', { code }).catch(tell); return [r.n, r.w]; },
   status: t => !on ? t('soon') : user ? user.displayName || user.email || t('acct') : t('guest'),
   buttons(box, err, t) {
     box.textContent = ''; if (!on) return;
